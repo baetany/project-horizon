@@ -1,0 +1,10 @@
+import { openPage } from './browser.mjs';
+import path from 'path';
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const [q, out] = process.argv.slice(2);
+const { browser, page } = await openPage({ page: path.join(HERE, 'page'), three: path.join(HERE, '../../node_modules/three'), people: path.join(HERE, '../../assets/people') });
+await page.setViewportSize({ width: 900, height: 600 });
+await page.goto('http://local/page/view.html?' + q);
+await page.waitForFunction(() => window.done, null, { timeout: 120000 });
+await page.screenshot({ path: out });
+await browser.close();

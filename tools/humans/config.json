@@ -1,0 +1,26 @@
+{
+  "avatars": {
+    "f_casual1": "Adults/Female_Adult_01", "f_casual2": "Adults/Female_Adult_02", "f_casual3": "Adults/Female_Adult_05",
+    "f_casual4": "Adults/Female_Adult_08", "f_casual5": "Adults/Female_Adult_12", "f_casual6": "Adults/Female_Adult_15",
+    "f_casual7": "Adults/Female_Adult_17", "f_party1": "Adults/Female_Party_01", "f_party2": "Adults/Female_Party_02",
+    "f_swim": "Professions/Sports_Female_01", "f_sport": "Professions/Sports_Female_02", "f_business1": "Professions/Business_Female_01",
+    "f_business2": "Professions/Business_Female_03", "f_chef": "Professions/Chef_Female_01", "f_mechanic": "Professions/Construction_Female_01",
+    "f_child": "Children/Female_Child_01",
+    "m_casual1": "Adults/Male_Adult_01", "m_casual2": "Adults/Male_Adult_04", "m_casual3": "Adults/Male_Adult_06",
+    "m_casual4": "Adults/Male_Adult_08", "m_casual5": "Adults/Male_Adult_09", "m_casual6": "Adults/Male_Adult_12",
+    "m_casual7": "Adults/Male_Adult_16", "m_casual8": "Adults/Male_Adult_17", "m_swim": "Professions/Sports_Male_01",
+    "m_sport": "Professions/Sports_Male_04", "m_business1": "Professions/Business_Male_01", "m_business2": "Professions/Business_Male_02",
+    "m_delivery": "Professions/Delivery_Male_01", "m_elder": "Professions/Gardener_Male_01", "m_police": "Professions/Police_Male_01",
+    "m_child": "Children/Male_Child_01"
+  },
+  "clips": {
+    "idle": ["idle_neutral_01", 8], "idle2": ["idle_look_around_01", 8], "wait": ["idle_waiting_01", 8],
+    "walk": ["walk_neutral_01", 4, 20], "walk2": ["walk_stroll_01", 4, 20], "walkfast": ["walk_fast_01", 4, 20],
+    "jog": ["run_slow_01", 4, 24], "run": ["run_fast_01", 4, 24],
+    "phone": ["cell_phone_talk_01", 8], "text": ["cell_phone_textmessage", 8], "wave": ["wave_01", 4, 20],
+    "dance": ["dancing_cool", 8, 20], "sit": ["sit_chair_idle_neutral_01", 8], "sittable": ["sit_table_idle_neutral_01", 8],
+    "talk": ["gestic_talk_neutral_01", 8], "listen": ["gestic_listen_neutral_01", 8], "photo": ["take_picture", 6],
+    "cheer": ["cheer_01", 5, 20], "drink": ["drink_drinking", 6], "crouch": ["crouch_idle", 6], "clap": ["claphands_01", 5, 20],
+    "laugh": ["gestic_laugh_low", 5], "shrug": ["gestic_shrug_01", 4]
+  }
+}

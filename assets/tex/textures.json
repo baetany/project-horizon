@@ -1,0 +1,94 @@
+{
+ "facades": [
+  {
+   "id": "Facade021A",
+   "floors": 12
+  },
+  {
+   "id": "Facade022A",
+   "floors": 4
+  },
+  {
+   "id": "Facade024A",
+   "floors": 6
+  },
+  {
+   "id": "Facade018A",
+   "floors": 6
+  },
+  {
+   "id": "Facade019A",
+   "floors": 6
+  },
+  {
+   "id": "Facade006",
+   "floors": 8
+  },
+  {
+   "id": "Facade001",
+   "floors": 5
+  },
+  {
+   "id": "Facade021A",
+   "floors": 12
+  }
+ ],
+ "mats": {
+  "asphalt": {
+   "id": "Asphalt025C",
+   "avg": [
+    0.1686,
+    0.1686,
+    0.1569
+   ]
+  },
+  "sidewalk": {
+   "id": "PavingStones105",
+   "avg": [
+    0.5922,
+    0.5843,
+    0.5569
+   ]
+  },
+  "plaza": {
+   "id": "PavingStones081",
+   "avg": [
+    0.4941,
+    0.5098,
+    0.4941
+   ]
+  },
+  "plaster": {
+   "id": "Plaster001",
+   "avg": [
+    0.8431,
+    0.8275,
+    0.8157
+   ]
+  },
+  "grass": {
+   "id": "Grass004",
+   "avg": [
+    0.3765,
+    0.4275,
+    0.1882
+   ]
+  },
+  "sand": {
+   "id": "Ground080",
+   "avg": [
+    0.7098,
+    0.6196,
+    0.4431
+   ]
+  },
+  "roof": {
+   "id": "RoofingTiles014A",
+   "avg": [
+    0.5608,
+    0.3569,
+    0.2627
+   ]
+  }
+ }
+}

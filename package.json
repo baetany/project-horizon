@@ -1,0 +1,26 @@
+{
+  "name": "project-horizon",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PROJECT HORIZON - Nova City open world browser game",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "dev": "node tools/build.mjs --watch",
+    "serve": "node tools/serve.mjs",
+    "test": "node tests/e2e.mjs"
+  },
+  "dependencies": {
+    "n8ao": "^2.1.1",
+    "peerjs": "1.5.5",
+    "postprocessing": "^6.39.6",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "esbuild": "0.28.2",
+    "meshoptimizer": "^1.3.0"
+  }
+}

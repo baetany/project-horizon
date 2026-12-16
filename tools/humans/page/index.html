@@ -1,0 +1,7 @@
+<!doctype html><html><head><script type="importmap">{"imports":{"three":"http://local/three/build/three.module.js","three/addons/":"http://local/three/examples/jsm/"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+window.THREE = THREE; window.FBXLoader = FBXLoader;
+await import('./exporters.js');
+</script></body></html>

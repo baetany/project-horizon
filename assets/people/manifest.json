@@ -1,0 +1,450 @@
+{
+ "avatars": {
+  "f_casual1": {
+   "file": "f_casual1.glb",
+   "src": "Female_Adult_01",
+   "sex": "f",
+   "height": 1.739,
+   "hip": 0.923,
+   "tris": 8732
+  },
+  "m_casual4": {
+   "file": "m_casual4.glb",
+   "src": "Male_Adult_08",
+   "sex": "m",
+   "height": 1.825,
+   "hip": 0.895,
+   "tris": 7364
+  },
+  "f_casual2": {
+   "file": "f_casual2.glb",
+   "src": "Female_Adult_02",
+   "sex": "f",
+   "height": 1.731,
+   "hip": 0.923,
+   "tris": 8940
+  },
+  "f_casual3": {
+   "file": "f_casual3.glb",
+   "src": "Female_Adult_05",
+   "sex": "f",
+   "height": 1.736,
+   "hip": 0.923,
+   "tris": 8288
+  },
+  "f_casual4": {
+   "file": "f_casual4.glb",
+   "src": "Female_Adult_08",
+   "sex": "f",
+   "height": 1.735,
+   "hip": 0.923,
+   "tris": 8276
+  },
+  "f_casual5": {
+   "file": "f_casual5.glb",
+   "src": "Female_Adult_12",
+   "sex": "f",
+   "height": 1.726,
+   "hip": 0.923,
+   "tris": 8774
+  },
+  "f_casual6": {
+   "file": "f_casual6.glb",
+   "src": "Female_Adult_15",
+   "sex": "f",
+   "height": 1.739,
+   "hip": 0.923,
+   "tris": 9832
+  },
+  "f_casual7": {
+   "file": "f_casual7.glb",
+   "src": "Female_Adult_17",
+   "sex": "f",
+   "height": 1.751,
+   "hip": 0.923,
+   "tris": 8516
+  },
+  "f_swim": {
+   "file": "f_swim.glb",
+   "src": "Sports_Female_01",
+   "sex": "f",
+   "height": 1.731,
+   "hip": 0.923,
+   "tris": 8480
+  },
+  "f_sport": {
+   "file": "f_sport.glb",
+   "src": "Sports_Female_02",
+   "sex": "f",
+   "height": 1.733,
+   "hip": 0.923,
+   "tris": 8580
+  },
+  "f_business1": {
+   "file": "f_business1.glb",
+   "src": "Business_Female_01",
+   "sex": "f",
+   "height": 1.74,
+   "hip": 0.923,
+   "tris": 8966
+  },
+  "f_business2": {
+   "file": "f_business2.glb",
+   "src": "Business_Female_03",
+   "sex": "f",
+   "height": 1.743,
+   "hip": 0.923,
+   "tris": 8438
+  },
+  "f_chef": {
+   "file": "f_chef.glb",
+   "src": "Chef_Female_01",
+   "sex": "f",
+   "height": 1.733,
+   "hip": 0.923,
+   "tris": 7460
+  },
+  "f_mechanic": {
+   "file": "f_mechanic.glb",
+   "src": "Construction_Female_01",
+   "sex": "f",
+   "height": 1.772,
+   "hip": 0.923,
+   "tris": 8662
+  },
+  "f_child": {
+   "file": "f_child.glb",
+   "src": "Female_Child_01",
+   "sex": "f",
+   "height": 1.431,
+   "hip": 0,
+   "tris": 7102
+  },
+  "m_casual1": {
+   "file": "m_casual1.glb",
+   "src": "Male_Adult_01",
+   "sex": "m",
+   "height": 1.823,
+   "hip": 0.895,
+   "tris": 7440
+  },
+  "m_casual2": {
+   "file": "m_casual2.glb",
+   "src": "Male_Adult_04",
+   "sex": "m",
+   "height": 1.868,
+   "hip": 0.895,
+   "tris": 8684
+  },
+  "m_casual3": {
+   "file": "m_casual3.glb",
+   "src": "Male_Adult_06",
+   "sex": "m",
+   "height": 1.831,
+   "hip": 0.895,
+   "tris": 7456
+  },
+  "m_casual5": {
+   "file": "m_casual5.glb",
+   "src": "Male_Adult_09",
+   "sex": "m",
+   "height": 1.821,
+   "hip": 0.895,
+   "tris": 7428
+  },
+  "m_casual6": {
+   "file": "m_casual6.glb",
+   "src": "Male_Adult_12",
+   "sex": "m",
+   "height": 1.806,
+   "hip": 0.895,
+   "tris": 6722
+  },
+  "m_casual7": {
+   "file": "m_casual7.glb",
+   "src": "Male_Adult_16",
+   "sex": "m",
+   "height": 1.809,
+   "hip": 0.895,
+   "tris": 7064
+  },
+  "m_casual8": {
+   "file": "m_casual8.glb",
+   "src": "Male_Adult_17",
+   "sex": "m",
+   "height": 1.812,
+   "hip": 0.895,
+   "tris": 7084
+  },
+  "m_swim": {
+   "file": "m_swim.glb",
+   "src": "Sports_Male_01",
+   "sex": "m",
+   "height": 1.804,
+   "hip": 0.895,
+   "tris": 7358
+  },
+  "m_sport": {
+   "file": "m_sport.glb",
+   "src": "Sports_Male_04",
+   "sex": "m",
+   "height": 1.807,
+   "hip": 0.895,
+   "tris": 7520
+  },
+  "m_business1": {
+   "file": "m_business1.glb",
+   "src": "Business_Male_01",
+   "sex": "m",
+   "height": 1.806,
+   "hip": 0.895,
+   "tris": 7435
+  },
+  "m_business2": {
+   "file": "m_business2.glb",
+   "src": "Business_Male_02",
+   "sex": "m",
+   "height": 1.822,
+   "hip": 0.895,
+   "tris": 7448
+  },
+  "m_delivery": {
+   "file": "m_delivery.glb",
+   "src": "Delivery_Male_01",
+   "sex": "m",
+   "height": 1.815,
+   "hip": 0.895,
+   "tris": 6800
+  },
+  "m_elder": {
+   "file": "m_elder.glb",
+   "src": "Gardener_Male_01",
+   "sex": "m",
+   "height": 1.812,
+   "hip": 0.895,
+   "tris": 7470
+  },
+  "m_police": {
+   "file": "m_police.glb",
+   "src": "Police_Male_01",
+   "sex": "m",
+   "height": 1.808,
+   "hip": 0.895,
+   "tris": 8687
+  },
+  "m_child": {
+   "file": "m_child.glb",
+   "src": "Male_Child_01",
+   "sex": "m",
+   "height": 1.434,
+   "hip": 0,
+   "tris": 6660
+  },
+  "f_party1": {
+   "file": "f_party1.glb",
+   "src": "Female_Party_01",
+   "sex": "f",
+   "height": 1.753,
+   "hip": 0.923,
+   "tris": 10254
+  },
+  "f_party2": {
+   "file": "f_party2.glb",
+   "src": "Female_Party_02",
+   "sex": "f",
+   "height": 1.788,
+   "hip": 0.923,
+   "tris": 9874
+  }
+ },
+ "clips": {
+  "f": {
+   "idle": {
+    "dur": 8,
+    "speed": 0.001
+   },
+   "idle2": {
+    "dur": 4.467,
+    "speed": 0
+   },
+   "wait": {
+    "dur": 8,
+    "speed": 0.014
+   },
+   "walk": {
+    "dur": 1.2,
+    "speed": 1.214
+   },
+   "walk2": {
+    "dur": 1.4,
+    "speed": 0.926
+   },
+   "walkfast": {
+    "dur": 1.033,
+    "speed": 1.53
+   },
+   "jog": {
+    "dur": 0.833,
+    "speed": 2.269
+   },
+   "run": {
+    "dur": 0.7,
+    "speed": 5.379
+   },
+   "phone": {
+    "dur": 8,
+    "speed": 0.001
+   },
+   "text": {
+    "dur": 8,
+    "speed": 0
+   },
+   "wave": {
+    "dur": 4,
+    "speed": 0.009
+   },
+   "dance": {
+    "dur": 8,
+    "speed": 0.014
+   },
+   "sit": {
+    "dur": 8,
+    "speed": 0.001
+   },
+   "sittable": {
+    "dur": 8,
+    "speed": 0
+   },
+   "talk": {
+    "dur": 8,
+    "speed": 0.001
+   },
+   "listen": {
+    "dur": 8,
+    "speed": 0.003
+   },
+   "photo": {
+    "dur": 6,
+    "speed": 0.001
+   },
+   "cheer": {
+    "dur": 5,
+    "speed": 0.007
+   },
+   "drink": {
+    "dur": 6,
+    "speed": 0.003
+   },
+   "crouch": {
+    "dur": 6,
+    "speed": 0
+   },
+   "clap": {
+    "dur": 5,
+    "speed": 0.001
+   },
+   "laugh": {
+    "dur": 5,
+    "speed": 0.007
+   },
+   "shrug": {
+    "dur": 1.833,
+    "speed": 0
+   }
+  },
+  "m": {
+   "idle": {
+    "dur": 8,
+    "speed": 0.002
+   },
+   "idle2": {
+    "dur": 4.633,
+    "speed": 0
+   },
+   "wait": {
+    "dur": 8,
+    "speed": 0.002
+   },
+   "walk": {
+    "dur": 1.2,
+    "speed": 1.012
+   },
+   "walk2": {
+    "dur": 1.567,
+    "speed": 0.693
+   },
+   "walkfast": {
+    "dur": 1.067,
+    "speed": 1.495
+   },
+   "jog": {
+    "dur": 0.767,
+    "speed": 2.411
+   },
+   "run": {
+    "dur": 0.6,
+    "speed": 5.839
+   },
+   "phone": {
+    "dur": 8,
+    "speed": 0.002
+   },
+   "text": {
+    "dur": 8,
+    "speed": 0.01
+   },
+   "wave": {
+    "dur": 2.833,
+    "speed": 0
+   },
+   "dance": {
+    "dur": 8,
+    "speed": 0.007
+   },
+   "sit": {
+    "dur": 8,
+    "speed": 0
+   },
+   "sittable": {
+    "dur": 8,
+    "speed": 0
+   },
+   "talk": {
+    "dur": 8,
+    "speed": 0.001
+   },
+   "listen": {
+    "dur": 8,
+    "speed": 0.005
+   },
+   "photo": {
+    "dur": 6,
+    "speed": 0.003
+   },
+   "cheer": {
+    "dur": 5,
+    "speed": 0.017
+   },
+   "drink": {
+    "dur": 6,
+    "speed": 0.001
+   },
+   "crouch": {
+    "dur": 6,
+    "speed": 0
+   },
+   "clap": {
+    "dur": 5,
+    "speed": 0.012
+   },
+   "laugh": {
+    "dur": 5,
+    "speed": 0.005
+   },
+   "shrug": {
+    "dur": 1.833,
+    "speed": 0
+   }
+  }
+ }
+}

@@ -1,0 +1,41 @@
+<!doctype html><html><head><style>body{margin:0;background:#888}</style><script type="importmap">{"imports":{"three":"http://local/three/build/three.module.js","three/addons/":"http://local/three/examples/jsm/"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+const P = new URLSearchParams(location.search);
+const W = 900, H = 600;
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(W, H); document.body.appendChild(r.domElement);
+r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8a9bb0);
+scene.add(new THREE.HemisphereLight(0xcfe3ff, 0x6b5a48, 1.2));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(3, 6, 4); sun.castShadow = true; scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: 0x777777 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const cam = new THREE.PerspectiveCamera(35, W / H, 0.1, 100);
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const ids = P.get('ids').split(','), clips = P.get('clips').split(',');
+const anim = {};
+for (const s of ['f', 'm']) anim[s] = (await loader.loadAsync('http://local/people/anim_' + s + '.glb')).animations;
+const mixers = [];
+let i = 0;
+for (const id of ids) {
+  const g = await loader.loadAsync('http://local/people/' + id + '.glb');
+  const clipName = clips[i % clips.length];
+  const o = g.scene;
+  o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
+  o.position.set((i - (ids.length - 1) / 2) * 0.9, 0, 0);
+  scene.add(o);
+  const mixer = new THREE.AnimationMixer(o);
+  const clip = anim[id[0]].find((c) => c.name === clipName);
+  const tracks = clip.tracks.filter((t) => !t.name.endsWith('.position') || t.name.startsWith('Bip01.'));
+  mixer.clipAction(new THREE.AnimationClip(clip.name, clip.duration, tracks)).play();
+  mixer.update(+P.get('t') || 0.3);
+  mixers.push(mixer);
+  i++;
+}
+const d = +P.get('d') || 3.2, h = +P.get('h') || 1.0;
+cam.position.set(Math.sin(+P.get('yaw') || 0) * d, h + 0.2, Math.cos(+P.get('yaw') || 0) * d); cam.lookAt(0, h, 0);
+r.render(scene, cam);
+window.done = true;
+</script></body></html>
