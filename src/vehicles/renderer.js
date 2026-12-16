@@ -1,7 +1,7 @@
 // Instanced rendering for all vehicles: one InstancedMesh per car model plus
 // shared meshes for wheels, spoilers, underglow and headlight pools on the road.
 import * as THREE from 'three';
-import { MODELS, buildCarGeometry, buildWheelGeometry, buildSpoilerGeometry } from './models.js';
+import { MODELS, buildCarGeometry, buildBikeGeometry, buildWheelGeometry, buildSpoilerGeometry } from './models.js';
 import { U, glowTexture } from '../core/materials.js';
 
 const _m = new THREE.Matrix4(), _w = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -85,7 +85,7 @@ export class CarRenderer {
     this.models = MODELS;
     for (const m of MODELS) {
       const cap = caps[m.id] || 48;
-      const geo = buildCarGeometry(m);
+      const geo = m.bike ? buildBikeGeometry(m) : buildCarGeometry(m);
       geo.setAttribute('iPaint', new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3));
       geo.setAttribute('iState', new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4));
       geo.setAttribute('iExtra', new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4));
@@ -165,6 +165,7 @@ export class CarRenderer {
       const rim = v.rim || _c.set(0xc8ccd2);
       for (let k = 0; k < 4; k++) {
         if (this.nw >= 1100) break;
+        if (m.bike && k % 2) continue; // two wheels on the centre line
         const front = k < 2, side = k % 2 === 0 ? 1 : -1;
         const sus = v.susp ? v.susp[k] : 0;
         _p.set(side * m.track, m.wr + sus, m.wheelZ[front ? 0 : 1]);

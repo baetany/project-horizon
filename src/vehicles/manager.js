@@ -31,6 +31,7 @@ export class VehicleManager {
     const m = MODEL_BY_ID[modelId] || MODELS[0];
     const v = new Vehicle(m, opts);
     if (opts.y === undefined) v.y = this.game.ground.at(v.x, v.z, 999);
+    if (m.bike && v.kind === 'parked') v.roll = -0.16; // resting on the side stand
     this.list.push(v);
     return v;
   }
@@ -80,7 +81,7 @@ export class VehicleManager {
       if (d > 230 || d < 60) continue;
       if (((s.x * 7 + s.z * 13) | 0) % 3 === 0) continue; // leave some spots empty
       const R = this.R;
-      const pool = s.luxury ? ['regent', 'vanta', 'kestrel', 'atlas', 'volt'] : ['orion', 'pico', 'atlas', 'volt', 'marlin', 'rhino', 'van', 'pico', 'orion'];
+      const pool = s.luxury ? ['regent', 'vanta', 'kestrel', 'atlas', 'volt', 'falcon'] : ['orion', 'pico', 'atlas', 'volt', 'marlin', 'rhino', 'van', 'pico', 'orion', 'falcon'];
       const id = R.pick(pool);
       const m = MODEL_BY_ID[id];
       const v = this.spawn(id, { x: s.x, z: s.z, yaw: s.yaw, kind: 'parked', color: R.pick(m.paints) });
@@ -248,7 +249,7 @@ export class VehicleManager {
       g.ui?.toast('노바 셰어 차량 대여: -$20', 'money');
     }
     if (v.spot) { v.spot.used = null; v.spot = null; }
-    v.kind = 'player'; v.driver = p; v.hazard = false;
+    v.kind = 'player'; v.driver = p; v.hazard = false; v.dumped = false;
     v.ctrl.handbrake = 0;
     p.vehicle = v;
     v.lights = U.uNight.value > 0.35 || v.lights;

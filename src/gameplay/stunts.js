@@ -231,8 +231,24 @@ export class StuntSystem {
     if (this.dirty) { this.aPos.needsUpdate = true; this.aCol.needsUpdate = true; this.dirty = false; }
   }
 
+  // a hard hit on a motorcycle throws the rider off
+  throwRider(v, sp) {
+    const g = this.game, p = g.player;
+    const keep = v.speed; v.speed = 0; g.vehicles.exit(); v.speed = keep;
+    if (p.vehicle) return;
+    v.dumped = true;
+    const l = Math.hypot(v.vx, v.vz) || 1, d = Math.min(4, 1.5 + sp * 0.12);
+    const x = p.x + v.vx / l * d, z = p.z + v.vz / l * d;
+    const r = g.col.resolveCircle(x, z, 0.35, g.ground.at(x, z, p.y + 1) + 0.35, 1.4);
+    if (!r.hit) p.place(x, z, Math.atan2(v.vx, v.vz) + Math.PI);
+    p.downT = 2.4;
+    g.crime?.hurtPlayer(Math.min(0.45, 0.05 + (sp - 12) * 0.02));
+    g.audio?.sfx('hurt');
+  }
+
   onHit(e) {
     const g = this.game, v = e.v;
+    if (v && v.model.bike && v === g.player.vehicle && e.speed > 12) this.throwRider(v, e.speed);
     if (!v || e.speed < 6 || !g.crime) return;
     const cam = g.camera.position;
     if (Math.hypot(v.x - cam.x, v.z - cam.z) > 90) return;

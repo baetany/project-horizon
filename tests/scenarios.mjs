@@ -247,6 +247,7 @@ export default {
   async nantest(page, out, res) { await (await import('./debug/nantest.mjs')).default(page, out, res); },
   async nanfind(page, out, res) { await (await import('./debug/nanfind.mjs')).default(page, out, res); },
   async stunt(page, out, res) { await (await import('./debug/stunt.mjs')).default(page, out, res); },
+  async bike(page, out, res) { await (await import('./debug/bike.mjs')).default(page, out, res); },
   async race(page, out, res) { await (await import('./debug/race.mjs')).default(page, out, res); },
   // Realistic people: wait for the skinned bodies, then photograph a busy sidewalk and the beach.
   async people(page, out, res) {

@@ -62,6 +62,7 @@ export class AvatarLibrary {
     this.busy = 0;
     this.clips = { f: null, m: null };
     this.animHip = { f: 92, m: 92 };
+    this.sitHip = { f: 50, m: 50 };
     this.ready = false;
     this.failed = false;
     this.loaded = 0;
@@ -95,6 +96,9 @@ export class AvatarLibrary {
     const idle = map.get('idle');
     const t = idle && idle.tracks.find((k) => k.name === 'Bip01.position');
     if (t) { let s = 0; for (let i = 1; i < t.values.length; i += 3) s += t.values[i]; this.animHip[sex] = s / (t.values.length / 3); }
+    // pelvis height when seated (riders sit on the saddle with this pose)
+    const sit = map.get('sit'), ts = sit && sit.tracks.find((k) => k.name === 'Bip01.position');
+    if (ts) { let s = 0; for (let i = 1; i < ts.values.length; i += 3) s += ts.values[i]; this.sitHip[sex] = s / (ts.values.length / 3); }
   }
 
   url(file) { return (this.urls && this.urls[file]) || BASE + file; }
@@ -348,7 +352,7 @@ export class PeopleRenderer {
     const hip = inst.tpl.hip;
     const sp = h.speed || 0;
     const st = h.state;
-    let pitch = 0, hipY = hip;
+    let pitch = 0, hipY = hip, roll = 0;
     const loco = () => {
       if (sp < 0.15) return this.play(inst, h.idleClip || (h.priority ? 'idle' : ['idle', 'idle2', 'wait'][Math.abs(h.seed | 0) % 3]), 1);
       const name = sp < 1.32 ? 'walk' : sp < 2.0 ? 'walkfast' : sp < 4.2 ? 'jog' : 'run';
@@ -368,11 +372,23 @@ export class PeopleRenderer {
         this.play(inst, 'crouch', 1, 0.3); pitch = -1.5 * k; hipY = hip - k * (hip - 0.14); break;
       }
       case 'phone': if (sp > 0.2) loco(); else this.play(inst, Math.abs(h.seed | 0) % 2 ? 'phone' : 'text'); break;
+      case 'ride': {
+        // h.x/y/z is the (leaned) saddle point. Pivot the body about a point above the
+        // seated pelvis so the hips stay on the saddle while the body leans with the bike.
+        this.play(inst, 'sit', 1, 0.25);
+        const pd = hip - hip * (lib.sitHip[sex] || 50) / (lib.animHip[sex] || 92);
+        const r = h.roll || 0, lat = -Math.sin(r) * pd;
+        inst.holder.position.set(h.x + Math.cos(h.yaw) * lat, h.y + Math.cos(r) * pd - hip, h.z - Math.sin(h.yaw) * lat);
+        pitch = h.ridePitch ?? 0.32; roll = r;
+        break;
+      }
       default:
         if (inst.clips.has(st)) this.play(inst, st, 1, 0.3); else loco();
     }
     inst.tilt.position.y = hipY;
+    inst.tilt.rotation.order = 'ZYX'; // lean (z) applies after the forward bend (x)
     inst.tilt.rotation.x = pitch;
+    inst.tilt.rotation.z = roll;
     if (inst.mesh) inst.mesh.castShadow = h._d2 < this.shadowDist * this.shadowDist;
     // far people animate at a lower rate
     inst.acc += dt;

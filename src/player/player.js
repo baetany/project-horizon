@@ -28,8 +28,20 @@ export class Player {
 
   update(dt, input, camYaw) {
     const h = this.human;
+    if (this.vehicle?.model.bike) { seatOnBike(h, this.vehicle); return; }
     if (this.vehicle || this.passengerOf) { h.visible = false; return; }
-    h.visible = true;
+    h.visible = true; h.roll = 0;
+    if (this.downT > 0) {
+      // thrown off a motorcycle: fall, lie for a moment, get up
+      this.downT -= dt;
+      const el = 2.4 - this.downT;
+      const st = el < 0.45 ? 'fall' : this.downT > 0.8 ? 'down' : 'getup';
+      if (h.state !== st) { h.state = st; h.stateT = 0; } else h.stateT += dt;
+      this.y = this.game.ground.at(this.x, this.z, this.y + 1);
+      h.x = this.x; h.y = this.y; h.z = this.z; h.yaw = this.yaw; h.speed = 0;
+      this.vx = this.vz = 0;
+      return;
+    }
     const g = this.game;
     // Desired movement relative to camera.
     let ix = input.moveX, iy = input.moveY;
@@ -117,3 +129,14 @@ export class Player {
     if (input.pressed('wave')) { this.waveT = 2.2; g.mp?.event('wave'); }
   }
 }
+
+// Put a rider on a motorcycle's saddle, leaning with it (used for the player and friends).
+export function seatOnBike(h, v) {
+  const s = v.model.seat, r = v.roll || 0;
+  const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
+  const lx = -Math.sin(r) * s[1], ly = Math.cos(r) * s[1];
+  h.x = v.x + fz * lx + fx * s[2]; h.y = v.y + (v.bodyLift || 0) + ly; h.z = v.z - fx * lx + fz * s[2];
+  h.yaw = v.yaw; h.roll = r; h.ridePitch = 0.3 + clampLean(v.accLong);
+  h.state = 'ride'; h.speed = 0; h.visible = true;
+}
+function clampLean(a) { return Math.max(-0.08, Math.min(0.12, (a || 0) * 0.012)); }

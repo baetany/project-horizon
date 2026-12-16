@@ -114,6 +114,15 @@ export const MODELS = [
     paints: ['#e0e3e6', '#d8452c', '#2d5f9a'], sound: { base: 18, range: 0.7, gears: 6, diesel: true }, box: true,
   },
   {
+    // sport motorcycle: built by buildBikeGeometry, leans into corners, rider stays visible
+    id: 'falcon', name: 'Falcon 900', ko: '팔콘 900', cls: '오토바이', price: 16000, seats: 1, bike: true,
+    L: 2.12, W: 0.78, wr: 0.31, ww: 0.17, wb: 1.42, bot: 0.25,
+    noseH: 0.8, hoodH: 0.95, deckH: 0.9, tailH: 0.95, beltH: 0.9,
+    ws: 0.5, roofF: 0.4, roofR: -0.4, rearBase: -0.6, roofH: 1.12, cabIn: 0, roofIn: 0,
+    stats: { accel: 11.5, top: 76, grip: 1.12, brake: 10.5, steer: 0.48, mass: 280, corner: 8.5, drift: 0.62, offroad: 0.45 },
+    paints: ['#d6352b', '#1a1c22', '#f2f2ee', '#2a5bd8', '#2fd06a', '#f2c230'], sound: { base: 58, range: 1.7, gears: 6, bike: true },
+  },
+  {
     id: 'police', name: 'NCPD Interceptor', ko: '노바 경찰 순찰차', cls: '경찰차', price: 0, seats: 4,
     L: 4.95, W: 1.92, wr: 0.34, ww: 0.24, wb: 2.95, bot: 0.3,
     noseH: 0.8, hoodH: 1.0, deckH: 1.02, tailH: 0.98, beltH: 1.02,
@@ -123,7 +132,7 @@ export const MODELS = [
   },
 ];
 export const MODEL_BY_ID = Object.fromEntries(MODELS.map((m) => [m.id, m]));
-export const PLAYER_MODELS = ['pico', 'orion', 'marlin', 'atlas', 'rhino', 'volt', 'vanta', 'regent', 'kestrel', 'taxi', 'van', 'truck'];
+export const PLAYER_MODELS = ['falcon', 'pico', 'orion', 'marlin', 'atlas', 'rhino', 'volt', 'vanta', 'regent', 'kestrel', 'taxi', 'van', 'truck'];
 export const TRAFFIC_MIX = [['orion', 18], ['pico', 16], ['atlas', 12], ['taxi', 9], ['volt', 8], ['van', 7], ['truck', 4], ['regent', 4], ['marlin', 3], ['rhino', 4], ['vanta', 2], ['kestrel', 1], ['police', 3]];
 export const PAINT_SWATCHES = ['#f5f5f2', '#c9ced6', '#7b7f86', '#3c3f45', '#121316', '#d6352b', '#8a1f2b', '#ff6a13', '#f2c230', '#2fd06a', '#2c3a2f', '#7fd6d0', '#2f7dd1', '#24324a', '#6b2bd8', '#e85d75', '#8c5a32', '#f4e3c3'];
 export const RIM_SWATCHES = ['#c8ccd2', '#26282c', '#d4af37', '#e8e8e8', '#b33a2b', '#2f6fd6'];
@@ -136,6 +145,7 @@ for (const m of MODELS) {
   m.wheelZ = [m.wb / 2 + (m.box ? 1.2 : 0), -m.wb / 2 + (m.box ? 0.3 : 0)];
   if (m.box) m.wheelZ = [m.L / 2 - 1.15, -m.L / 2 + 1.45];
   else m.wheelZ = [m.wb / 2 + (m.L / 2 - m.wb / 2) * 0.05, -m.wb / 2 + (m.L / 2 - m.wb / 2) * 0.05 - 0.05];
+  if (m.bike) { m.track = 0; m.wheelZ = [m.wb / 2 + 0.06, -m.wb / 2 + 0.06]; m.seat = [0, 0.84, -0.2]; }
 }
 
 // ---------------------------------------------------------------------------
@@ -472,6 +482,90 @@ export function buildCarGeometry(m) {
   return B.build();
 }
 
+// Motorcycle body (wheels are instanced like car wheels). +Z forward, +X left.
+export function buildBikeGeometry(m) {
+  const B = new CarBuilder();
+  // square prism between two points
+  const beam = (a, b, r, mat) => {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const l = Math.hypot(...d) || 1;
+    const up = Math.abs(d[1] / l) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+    let u = [d[1] * up[2] - d[2] * up[1], d[2] * up[0] - d[0] * up[2], d[0] * up[1] - d[1] * up[0]];
+    const ul = Math.hypot(...u); u = u.map((x) => x / ul * r);
+    let w = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+    const wl = Math.hypot(...w); w = w.map((x) => x / wl * r);
+    const P = (p, su, sw) => [p[0] + u[0] * su + w[0] * sw, p[1] + u[1] * su + w[1] * sw, p[2] + u[2] * su + w[2] * sw];
+    const cs = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
+    for (let i = 0; i < 4; i++) {
+      const [s0, t0] = cs[i], [s1, t1] = cs[(i + 1) % 4];
+      const nx = (u[0] * (s0 + s1) + w[0] * (t0 + t1)), ny = (u[1] * (s0 + s1) + w[1] * (t0 + t1)), nz = (u[2] * (s0 + s1) + w[2] * (t0 + t1));
+      B.quad(P(a, s0, t0), P(b, s0, t0), P(b, s1, t1), P(a, s1, t1), mat, [nx, ny, nz]);
+    }
+  };
+  const zf = m.wheelZ[0], zr = m.wheelZ[1], wr = m.wr;
+  // fuel tank and fairing: lofted side profiles (z, y) with a rounded half width
+  B.loft([[-0.12, 0.74], [0.42, 0.82], [0.5, 0.9], [0.3, 1.0], [-0.05, 0.97], [-0.16, 0.86]], (y, z) => 0.16 - Math.max(0, y - 0.9) * 0.9 - Math.max(0, -z - 0.05) * 0.5, MAT.paint, () => MAT.paint);
+  B.loft([[0.42, 0.5], [0.86, 0.6], [0.98, 0.78], [0.9, 0.98], [0.62, 1.08], [0.5, 0.92]], (y, z) => 0.2 - Math.max(0, z - 0.7) * 0.42 - Math.max(0, y - 0.95) * 0.5, MAT.paint, (oz, oy) => (oy > 0.6 && oz < 0.2 ? MAT.paint2 : MAT.paint));
+  // windscreen
+  B.quad([0.13, 1.02, 0.66], [-0.13, 1.02, 0.66], [-0.1, 1.17, 0.5], [0.1, 1.17, 0.5], MAT.glass, [0, 0.6, 0.8]);
+  // headlights and front indicators
+  B.box(0.07, 0.8, 0.965, 0.09, 0.07, 0.04, MAT.head); B.box(-0.07, 0.8, 0.965, 0.09, 0.07, 0.04, MAT.head);
+  B.box(0.19, 0.84, 0.82, 0.05, 0.03, 0.06, MAT.indL); B.box(-0.19, 0.84, 0.82, 0.05, 0.03, 0.06, MAT.indR);
+  // seat and tail unit
+  B.loft([[-0.7, 0.82], [-0.12, 0.84], [-0.1, 0.9], [-0.55, 0.9], [-0.92, 0.98], [-0.98, 0.92]], (y, z) => 0.13 - Math.max(0, -z - 0.6) * 0.2, MAT.dark, (oz, oy, a) => (a[0] < -0.62 ? MAT.paint : MAT.dark));
+  B.box(0, 0.93, -0.985, 0.16, 0.05, 0.03, MAT.tail);
+  B.box(0.1, 0.86, -0.93, 0.05, 0.03, 0.06, MAT.indL); B.box(-0.1, 0.86, -0.93, 0.05, 0.03, 0.06, MAT.indR);
+  B.box(0, 0.68, -0.98, 0.18, 0.11, 0.01, MAT.plate, 32);
+  beam([0, 0.82, -0.9], [0, 0.66, -0.98], 0.02, MAT.dark);
+  // engine and frame
+  B.box(0, 0.45, 0.08, 0.34, 0.34, 0.5, MAT.trim);
+  B.box(0, 0.62, 0.18, 0.28, 0.14, 0.3, MAT.chrome);
+  for (const s of [1, -1]) {
+    beam([s * 0.12, 0.92, 0.48], [s * 0.12, 0.62, -0.22], 0.035, MAT.chrome);   // twin spar frame
+    beam([s * 0.09, 0.44, -0.2], [s * 0.09, wr, zr], 0.03, MAT.dark);           // swingarm
+    beam([s * 0.07, 1.0, 0.56], [s * 0.07, wr + 0.02, zf], 0.025, MAT.chrome);  // front fork
+  }
+  beam([0.0, 0.48, -0.1], [0.0, 0.84, -0.52], 0.03, MAT.dark);                // rear shock
+  // handlebars and mirrors
+  beam([0.32, 0.99, 0.5], [-0.32, 0.99, 0.5], 0.016, MAT.dark);
+  for (const s of [1, -1]) { beam([s * 0.24, 1.0, 0.55], [s * 0.28, 1.14, 0.58], 0.01, MAT.dark); B.box(s * 0.3, 1.15, 0.58, 0.09, 0.05, 0.02, MAT.chrome); }
+  // exhaust on the right
+  beam([-0.06, 0.32, 0.25], [-0.17, 0.4, -0.3], 0.035, MAT.chrome);
+  beam([-0.17, 0.4, -0.3], [-0.2, 0.55, -0.72], 0.055, MAT.chrome);
+  // fenders
+  B.box(0, wr * 2 + 0.06, zf - 0.02, 0.15, 0.03, 0.5, MAT.paint);
+  B.box(0, wr * 2 + 0.08, zr - 0.15, 0.13, 0.03, 0.3, MAT.dark);
+  // footpegs
+  B.box(0, 0.38, -0.32, 0.5, 0.025, 0.04, MAT.dark);
+  return B.build();
+}
+
+function drawBikeIcon(ctx, m, x, y, w, h, color) {
+  const scale = Math.min(w / (m.L + 0.4), h / (m.height + 0.3));
+  const ox = x + w / 2, oy = y + h - 4;
+  const P = (z, yy) => [ox + z * scale, oy - yy * scale];
+  const paint = color || m.paints[0];
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (const zc of m.wheelZ) {
+    const c = P(zc, m.wr);
+    ctx.beginPath(); ctx.arc(c[0], c[1], m.wr * scale, 0, Math.PI * 2); ctx.fillStyle = '#16181c'; ctx.fill();
+    ctx.beginPath(); ctx.arc(c[0], c[1], m.wr * scale * 0.62, 0, Math.PI * 2); ctx.fillStyle = '#c8ccd2'; ctx.fill();
+  }
+  const line = (pts, col, wd) => { ctx.beginPath(); pts.forEach((p, i) => { const q = P(p[0], p[1]); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.strokeStyle = col; ctx.lineWidth = wd * scale; ctx.stroke(); };
+  line([[m.wheelZ[0], m.wr], [0.56, 1.0]], '#b8bcc4', 0.05);
+  line([[m.wheelZ[1], m.wr], [-0.2, 0.44]], '#2a2c30', 0.06);
+  const poly = (pts, col) => { ctx.beginPath(); pts.forEach((p, i) => { const q = P(p[0], p[1]); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); };
+  poly([[-0.1, 0.28], [0.34, 0.28], [0.34, 0.64], [-0.1, 0.64]], '#3a3d42');
+  poly([[0.42, 0.5], [0.86, 0.6], [0.98, 0.78], [0.9, 0.98], [0.62, 1.08], [0.5, 0.92]], paint);
+  poly([[-0.12, 0.74], [0.42, 0.82], [0.5, 0.9], [0.3, 1.0], [-0.05, 0.97], [-0.16, 0.86]], paint);
+  poly([[-0.7, 0.82], [-0.12, 0.84], [-0.1, 0.9], [-0.55, 0.9], [-0.92, 0.98], [-0.98, 0.92]], '#1d1f23');
+  poly([[-0.62, 0.86], [-0.92, 0.98], [-0.98, 0.92], [-0.66, 0.82]], paint);
+  line([[-0.17, 0.4], [-0.2, 0.55], [-0.72, 0.6]], '#c8ccd2', 0.07);
+  const hl = P(0.95, 0.8); ctx.fillStyle = '#fff6cf'; ctx.fillRect(hl[0] - 3, hl[1] - 2, 4, 4);
+  const tl = P(-0.98, 0.93); ctx.fillStyle = '#ff3030'; ctx.fillRect(tl[0] - 1, tl[1] - 2, 4, 3);
+  ctx.restore();
+}
+
 // Spoiler, placed per car when customized (instanced separately).
 export function buildSpoilerGeometry() {
   const B = new CarBuilder();
@@ -517,6 +611,7 @@ export function buildWheelGeometry() {
 
 // 2D side-view icon for menus (dealership, garage).
 export function drawCarIcon(ctx, m, x, y, w, h, color = null) {
+  if (m.bike) return drawBikeIcon(ctx, m, x, y, w, h, color);
   const scale = Math.min(w / (m.L + 0.4), h / (m.height + 0.3));
   const ox = x + w / 2, oy = y + h - 4;
   const P = (z, yy) => [ox + z * scale, oy - yy * scale];

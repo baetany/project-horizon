@@ -278,6 +278,16 @@ export class Vehicle {
       this.pitch = damp(this.pitch, clamp(-this.vy * 0.012, -0.25, 0.2), 1.5, dt);
     }
     this.bodyLift = damp(this.bodyLift, 0, 6, dt);
+    if (this.model.bike && this.kind !== 'remote') {
+      // motorcycles lean into the turn (balance angle for the cornering force);
+      // a riderless bike rests on its side stand, a crashed one lies on its side
+      const ridden = !!this.driver || this.kind === 'traffic' || this.kind === 'ai' || this.kind === 'remote';
+      this._latF = damp(this._latF || 0, this.accLat || 0, 10, dt);
+      const lean = ridden ? clamp(Math.atan2(this._latF, G), -0.85, 0.85) * clamp(this.speed / 4, 0, 1)
+        : this.dumped ? -1.32 : -0.16; // +X is the left side: negative roll leans left
+      this.roll = damp(this.roll, lean, ridden ? 7 : 3, dt);
+      if (this.grounded) this.pitch = damp(this.pitch, (this._gp || 0) + clamp(-this.accLong * 0.004, -0.05, 0.05), 10, dt);
+    }
     // suspension offsets per wheel (body pitch/roll moves wheels relative to body)
     const m = this.model;
     for (let k = 0; k < 4; k++) {

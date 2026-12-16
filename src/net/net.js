@@ -9,6 +9,7 @@
 import { LOOKS } from '../people/avatars.js';
 import * as THREE from 'three';
 import { Human } from '../player/human.js';
+import { seatOnBike } from '../player/player.js';
 import { Vehicle } from '../vehicles/vehicle.js';
 import { MODEL_BY_ID } from '../vehicles/models.js';
 import { clamp, lerp, wrapAngle } from '../utils/math.js';
@@ -165,11 +166,11 @@ class Remote {
       if (HEX.test(cb.c)) v.paint.set(cb.c); if (HEX.test(cb.r)) v.rim.set(cb.r);
       v.glow = HEX.test(cb.g) ? (v.glow || new THREE.Color()).set(cb.g) : null;
       v.spoiler = !!cb.s; v.damage = clamp(+cb.d || 0, 0, 1);
-      h.visible = false;
+      if (v.model.bike) seatOnBike(h, v); else h.visible = false;
       this.inCar = true;
     } else {
       if (this.car) { g.vehicles.remove(this.car); this.car = null; }
-      h.visible = true; this.inCar = false;
+      h.visible = true; h.roll = 0; this.inCar = false;
     }
     // name tag
     const ty = this.car ? this.car.y + this.car.model.height + 0.8 : this.y + 2.3;
