@@ -54,7 +54,7 @@ for (let i = 0; i < 2; i++) {
   const p = await ctx.newPage();
   p.on('console', (m) => { if (m.type() === 'error') errors.push(`[${i}] ` + m.text()); });
   p.on('pageerror', (e) => errors.push(`[${i}] PAGEERROR ` + e.message));
-  await p.goto(`http://localhost:${port}/index.html`);
+  await p.goto(process.env.BASE_URL || `http://localhost:${port}/index.html`);
   pages.push(p);
 }
 for (const p of pages) await p.waitForFunction(() => document.getElementById('boot').classList.contains('hidden'), null, { timeout: 300000 });
