@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>PROJECT HORIZON: Nova City</title>
+<meta name="claude:search" content="A 3D open-world crime and driving game set in Nova City, an original coastal metropolis with downtown towers, pastel beachfront hotels, highways and hills. Players follow a seven-chapter story with portrait dialogue, drive and steal cars, outrun police with wanted stars, do missions and play online with a friend. A browser sandbox action game built with Three.js.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game" tabindex="0"></canvas>
+
+<div id="boot">
+  <div class="boot-inner">
+    <div class="logo"><span class="logo-a">PROJECT</span><span class="logo-b">HORIZON</span></div>
+    <div class="logo-sub">NOVA CITY</div>
+    <div class="bar"><div id="bootBar"></div></div>
+    <div id="bootMsg">게임 파일 불러오는 중</div>
+    <div id="bootTip" class="tip"></div>
+  </div>
+</div>
+
+<div id="title" class="screen hidden">
+  <div id="titleClaude"><claude-share></claude-share><claude-people></claude-people><claude-comment></claude-comment></div>
+  <div class="title-left">
+    <div class="logo big"><span class="logo-a">PROJECT</span><span class="logo-b">HORIZON</span></div>
+    <div class="logo-sub">NOVA CITY · 차세대 오픈월드</div>
+    <nav class="menu" id="titleMenu">
+      <button data-act="continue" id="btnContinue">이어하기</button>
+      <button data-act="new">새 게임</button>
+      <button data-act="multi">친구와 함께 플레이</button>
+      <button data-act="settings">설정</button>
+      <button data-act="controls">조작법</button>
+      <button data-act="credits">음악·소리 출처</button>
+    </nav>
+    <div class="title-foot">마우스를 클릭하면 시점 고정 · ESC로 일시정지</div>
+  </div>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="topRight">
+    <div class="chip" id="hudMoney">$0</div>
+    <div class="chip" id="hudClock"><span id="hudTime">09:30</span><span id="hudWeather">맑음</span></div>
+    <div class="levelbar"><span id="hudLevel">Lv 1</span><div class="xp"><div id="hudXp"></div></div></div>
+    <div class="chip small" id="hudNet" hidden></div>
+  </div>
+  <div id="mission" hidden>
+    <div class="m-title" id="mTitle"></div>
+    <div class="m-obj" id="mObj"></div>
+    <div class="m-timer" id="mTimer" hidden></div>
+    <div class="m-bar" id="mBarWrap" hidden><div id="mBar"></div></div>
+  </div>
+  <div id="radar">
+    <div id="minimapWrap">
+      <canvas id="minimap" width="300" height="190"></canvas>
+      <div id="mmDistrict"></div>
+      <div id="mmStreet"></div>
+    </div>
+  </div>
+  <div id="speedo" hidden>
+    <canvas id="speedoCanvas" width="220" height="220"></canvas>
+    <div class="spd"><span id="spdVal">0</span><small>km/h</small></div>
+    <div class="gear" id="spdGear">N</div>
+    <div class="carname" id="spdCar"></div>
+    <div class="dmg"><div id="spdDmg"></div></div>
+    <div class="ind"><span id="indL">◀</span><span id="indHead">◉</span><span id="indR">▶</span></div>
+  </div>
+  <div id="prompt" hidden><kbd id="promptKey">E</kbd><span id="promptText"></span><kbd id="promptKey2" hidden>F</kbd><span id="promptText2" hidden></span></div>
+  <div id="toasts"></div>
+  <div id="bigMsg" hidden><div id="bigTitle"></div><div id="bigSub"></div></div>
+  <div id="stamina"><div id="staminaBar"></div></div>
+  <div id="subtitle" hidden></div>
+  <div id="chatLog"></div>
+  <input id="chatInput" maxlength="120" placeholder="메시지 입력 후 Enter" hidden>
+  <div id="photoFrame" hidden><div class="pf-corner tl"></div><div class="pf-corner tr"></div><div class="pf-corner bl"></div><div class="pf-corner br"></div><div class="pf-info" id="pfInfo">P: 닫기 · 클릭 또는 K: 촬영 · 휠: 줌</div></div>
+  <div id="flash"></div>
+  <div id="radio" hidden></div>
+  <div id="radioStrip" hidden></div>
+  <div id="fpsMeter" hidden></div>
+  <div id="touchUI" hidden>
+    <div id="joy"><div id="joyKnob"></div></div>
+    <div id="touchBtns">
+      <button data-a="jump">점프</button><button data-a="enter">탑승</button><button data-a="interact">E</button><button data-a="sprint">달리기</button><button data-a="map">지도</button><button data-a="pause">Ⅱ</button>
+    </div>
+  </div>
+</div>
+
+<div id="panel" class="hidden"><div class="panel-box"><div class="panel-head"><h2 id="panelTitle"></h2><button class="x" id="panelClose" aria-label="닫기">✕</button></div><div id="panelBody"></div></div></div>
+
+<div id="mapScreen" class="hidden">
+  <canvas id="bigmap"></canvas>
+  <div class="map-ui">
+    <div class="map-title">NOVA CITY 지도</div>
+    <div class="map-help">드래그: 이동 · 휠: 확대 · 클릭: 목적지 설정 (GPS) · 우클릭: 해제 · M/ESC: 닫기</div>
+    <div class="map-legend" id="mapLegend"></div>
+  </div>
+</div>
+
+<div id="fatal" class="hidden"><div class="panel-box"><h2>문제가 발생했어요</h2><p id="fatalMsg"></p><button onclick="location.reload()">다시 불러오기</button></div></div>
+
+<script type="module" src="game.js"></script>
+</body>
+</html>
