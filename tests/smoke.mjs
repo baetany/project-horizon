@@ -21,7 +21,13 @@ if (process.env.Q) await page.addInitScript((q) => { try { localStorage.setItem(
 const errors = [], logs = [];
 page.on('console', (m) => { const t = m.text(); if (m.type() === 'error') errors.push(t); else logs.push(t); });
 page.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message));
-page.on('requestfailed', (r) => { if (!r.url().includes('fonts.g')) errors.push('REQFAIL ' + r.url()); });
+page.on('requestfailed', (r) => {
+  const url = r.url(), why = r.failure()?.errorText || '';
+  if (url.includes('fonts.g')) return;
+  // switching radio station swaps the song file, and the browser drops the half-loaded one
+  if (why === 'net::ERR_ABORTED' && /\/audio\/radio\/.+\.mp3$/.test(url)) { logs.push('[Horizon] radio download dropped ' + url); return; }
+  errors.push('REQFAIL ' + url + ' ' + why);
+});
 
 const t0 = Date.now();
 await page.goto(`http://localhost:${port}/index.html`);

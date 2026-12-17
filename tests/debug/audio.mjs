@@ -66,5 +66,9 @@ export default async function (page, out, res) {
   await page.keyboard.press('KeyR'); await wait(1200);
   res.next = await ev(() => { const a = window.__game.audio, S = document.getElementById('radioStrip'); return { st: a.station, name: a.stationName, on: a.radioReal?.on, text: a.radioText, since: Math.round(performance.now() - (a.changedAt || 0)), label: document.getElementById('radio').textContent, strip: S.hidden ? null : [...S.children].map((d) => (d.className === 'on' ? '*' : '') + d.querySelector('b').textContent) }; });
   await page.screenshot({ path: `${out}/strip.png` });
+  // flicking through stations fast drops half-loaded songs; that must not count as an error
+  for (let i = 0; i < 4; i++) { await page.keyboard.press('KeyR'); await wait(250); }
+  await wait(1500);
+  res.flick = await ev(() => ({ st: window.__game.audio.station, on: window.__game.audio.radioReal?.on, err: window.__game.audio.radioReal?.el?.error?.code || null }));
   res.errors = errors;
 }
