@@ -13,6 +13,7 @@ const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qp = new THRE
 const _va = new THREE.Vector3(), _vb = new THREE.Vector3(), _vc = new THREE.Vector3(), _vd = new THREE.Vector3();
 const _aim = new THREE.Vector3(), _chest = new THREE.Vector3(), _tR = new THREE.Vector3(), _tL = new THREE.Vector3();
 const _right = new THREE.Vector3(), _pole = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _m4 = new THREE.Matrix4();
+const _vp = new THREE.Vector3(), _ax = new THREE.Vector3();
 import { log } from '../core/log.js';
 
 const BASE = 'assets/people/';
@@ -370,10 +371,16 @@ export class PeopleRenderer {
         const k = st === 'down' ? 1 : Math.min(1, h.stateT / 0.45);
         this.play(inst, 'idle', 0, 0.2, 0.2); pitch = -1.5 * k; hipY = hip - k * (hip - 0.14); break;
       }
+      case 'stagger': {
+        // rocked back by a punch: lean away and dip, then come back up
+        const k = Math.sin(Math.PI * Math.min(1, (h.stateT || 0) / 0.42));
+        this.play(inst, 'idle', 0, 0.12, 0.2); pitch = -0.34 * k * (h.staggerDir || 1); roll = (h.staggerSide || 0) * 0.16 * k; hipY = hip - 0.05 * k; break;
+      }
       case 'getup': {
         const k = 1 - Math.min(1, h.stateT / 0.8);
         this.play(inst, 'crouch', 1, 0.3); pitch = -1.5 * k; hipY = hip - k * (hip - 0.14); break;
       }
+      case 'call': this.play(inst, 'phone'); break; // on the phone to the police
       case 'phone': if (sp > 0.2) loco(); else this.play(inst, Math.abs(h.seed | 0) % 2 ? 'phone' : 'text'); break;
       case 'ride': {
         // h.x/y/z is the (leaned) saddle point. Pivot the body about a point above the
@@ -400,7 +407,7 @@ export class PeopleRenderer {
       inst.mixer.update(inst.acc);
       inst.acc = 0;
     }
-    if (h.aim || h.punchT > 0 || h.weapon || inst.wpn) this.arms(inst, h);
+    if (h.aim || h.punchT > 0 || h.guard || h.weapon || inst.wpn) this.arms(inst, h);
   }
 
   // ---------------------------------------------------------------- arms
@@ -437,8 +444,9 @@ export class PeopleRenderer {
     const elbowDir = _vd.copy(_va).multiplyScalar(cosA).addScaledVector(_vc, sinA).normalize();
     this.pointBone(bU, bF, elbowDir, w);
     bF.getWorldPosition(_vc);
-    _va.subVectors(target, _vc).normalize();
-    this.pointBone(bF, bH, _va, w);
+    // not _va: pointBone uses _va as scratch, which would wipe the direction out
+    _vb.subVectors(target, _vc).normalize();
+    this.pointBone(bF, bH, _vb, w);
   }
 
   arms(inst, h) {
@@ -467,19 +475,51 @@ export class PeopleRenderer {
       this.reach(b.rU, b.rF, b.rH, _tR, _pole, 1);
       _pole.copy(_right).multiplyScalar(-0.6).addScaledVector(_up, -1).normalize();
       this.reach(b.lU, b.lF, b.lH, _tL, _pole, 1);
-    } else if (h.punchT > 0) {
+    } else if (wid === 'bat' && h.punchT > 0) {
       const dur = h.punchDur || 0.4;
       const k = Math.sin(Math.PI * Math.min(1, Math.max(0, 1 - h.punchT / dur)));
       b.chest.getWorldPosition(_chest);
       _aim.set(Math.sin(yaw), 0, Math.cos(yaw));
-      if (wid === 'bat') {
-        // horizontal swing: from the right side across the front
-        const s = 1 - h.punchT / dur;
-        _aim.applyAxisAngle(_up, 1.2 - s * 2.4);
-      }
-      _tR.copy(_chest).addScaledVector(_aim, 0.62).addScaledVector(_right, wid === 'bat' ? 0.0 : 0.1).addScaledVector(_up, 0.05);
+      // horizontal swing: from the right side across the front
+      const s = 1 - h.punchT / dur;
+      _aim.applyAxisAngle(_up, 1.2 - s * 2.4);
+      _tR.copy(_chest).addScaledVector(_aim, 0.62).addScaledVector(_up, 0.05);
       _pole.copy(_right).multiplyScalar(0.8).addScaledVector(_up, -0.6).normalize();
       this.reach(b.rU, b.rF, b.rH, _tR, _pole, k);
+    } else if ((h.punchT > 0 || h.guard) && h.state !== 'down' && h.state !== 'fall' && h.state !== 'swim') {
+      // bare fists: guard up by the chin, then a left jab, a straight right or a right hook
+      b.chest.getWorldPosition(_chest);
+      _aim.set(Math.sin(yaw), 0, Math.cos(yaw));
+      const guard = h.guard ? 1 : 0;
+      _tR.copy(_chest).addScaledVector(_aim, 0.24).addScaledVector(_right, 0.12).addScaledVector(_up, 0.15);
+      _tL.copy(_chest).addScaledVector(_aim, 0.29).addScaledVector(_right, -0.11).addScaledVector(_up, 0.17);
+      let wR = guard, wL = guard, poleR = 0.4, poleRUp = -1;
+      if (h.punchT > 0) {
+        const dur = h.punchDur || 0.4, s = clamp(1 - h.punchT / dur, 0, 1);
+        // fast out, slower back
+        const k = s < 0.4 ? Math.sin((s / 0.4) * Math.PI / 2) : Math.cos(((s - 0.4) / 0.6) * Math.PI / 2);
+        const kind = h.punchKind || 'cross';
+        if (kind === 'jab') {
+          _vp.copy(_chest).addScaledVector(_aim, 0.7).addScaledVector(_right, -0.05).addScaledVector(_up, 0.2);
+          _tL.lerp(_vp, k); wL = Math.max(wL, k);
+        } else if (kind === 'hook') {
+          // the fist comes round from the side on a flat arc
+          _ax.copy(_aim).applyAxisAngle(_up, 1.15 - s * 1.5);
+          _vp.copy(_chest).addScaledVector(_ax, 0.5).addScaledVector(_right, 0.04).addScaledVector(_up, 0.2);
+          _tR.lerp(_vp, Math.min(1, k * 1.2)); wR = Math.max(wR, k); poleR = 1; poleRUp = -0.15;
+        } else {
+          _vp.copy(_chest).addScaledVector(_aim, 0.72).addScaledVector(_right, 0.03).addScaledVector(_up, 0.19);
+          _tR.lerp(_vp, k); wR = Math.max(wR, k);
+        }
+      }
+      if (wR > 0) {
+        _pole.copy(_right).multiplyScalar(poleR).addScaledVector(_up, poleRUp).normalize();
+        this.reach(b.rU, b.rF, b.rH, _tR, _pole, wR);
+      }
+      if (wL > 0) {
+        _pole.copy(_right).multiplyScalar(-0.4).addScaledVector(_up, -1).normalize();
+        this.reach(b.lU, b.lF, b.lH, _tL, _pole, wL);
+      }
     }
     // weapon mesh in the right hand
     if (inst.wpn && inst.wpn.id !== wid) { this.root.remove(inst.wpn.obj); inst.wpn = null; }

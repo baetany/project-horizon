@@ -19,6 +19,9 @@ const LINES = [
 ];
 const HIT_LINES = ['으악! 조심하세요!', '운전 똑바로 해요!', '깜짝이야!', '여기 인도예요!'];
 const DODGE_LINES = ['위험해요!', '어어!', '천천히요!'];
+// people who stop to watch a fist fight
+const FILM_LINES = ['와 싸움 났다!', '이거 찍어야 돼', '대박, 진짜 싸운다', '누가 좀 말려요!'];
+const CALL_LINES = ['여보세요, 경찰이죠? 여기 싸움 났어요!', '경찰 부를 거예요!', '112죠? 사람이 맞고 있어요!'];
 
 class Ped {
   constructor(seed, R) {
@@ -282,7 +285,10 @@ export class PedestrianSystem {
     const pushed = g.vehicles.pushCircleOut(h.x, h.z, 0.32, h.y);
     if (pushed.hit) {
       const v = pushed.hit;
-      if (v.speed > 4 && h.state !== 'down') {
+      if (v.speed > 4 && h.state !== 'down' && /child/.test(h.avatar || h._av || '')) {
+        // children jump clear instead of being knocked down, then run off
+        if (p.mode !== 'flee' && p.mode !== 'static') { p.prevMode = 'ring'; p.mode = 'flee'; p.t = -3; const ax = h.x - v.x, az = h.z - v.z, ad = Math.hypot(ax, az) || 1; p.tx = h.x + ax / ad * 8; p.tz = h.z + az / ad * 8; }
+      } else if (v.speed > 4 && h.state !== 'down') {
         h.state = 'down'; h.stateT = 0; h.fallDir = Math.atan2(v.vx, v.vz);
         if (v.kind === 'player' && v.driver === g.player) {
           g.ui?.subtitle(HIT_LINES[(this.R() * HIT_LINES.length) | 0], 2.5);
@@ -296,6 +302,37 @@ export class PedestrianSystem {
     return false;
   }
 
+  // A fist fight draws a crowd: people close by back off, some stop to film it
+  // on their phones, a few call the police. Gunfire still sends everyone running.
+  watchFight(x, z) {
+    const R = this.R, g = this.game;
+    let film = 0, call = 0;
+    this.near(x, z, 40, (q) => {
+      if (q.mode === 'static' || q.mode === 'fight' || q.mode === 'watch' || q.mode === 'held' || q.injured) return;
+      if (q.h.state === 'down' || q.h.state === 'getup' || q.h.state === 'stagger') return;
+      const dx = q.x - x, dz = q.z - z, d = Math.hypot(dx, dz) || 1;
+      // children never stand around filming; they just run off
+      if (d < 4.5 || (q.mode === 'flee' && q.t < 0) || /child/.test(q.h.avatar || q.h._av || '')) {
+        if (q.mode !== 'flee' && d < 25) { q.prevMode = 'ring'; q.mode = 'flee'; q.t = -2 - R() * 2; q.tx = q.x + dx / d * 10; q.tz = q.z + dz / d * 10; }
+        return;
+      }
+      const roll = R();
+      if (roll < 0.5 && film < 5) {
+        // stop and hold the phone up; from further off, walk over to about 8 m first
+        q.mode = 'watch'; q.t = 0; q.watchDur = 8 + R() * 7; q.wx = x; q.wz = z; q.calling = false; film++;
+        const rr = 7 + R() * 2.5;
+        q.approach = d > rr + 1; q.ax = x + dx / d * rr; q.az = z + dz / d * rr;
+        if (film === 1 && R() < 0.6) g.ui?.subtitle(FILM_LINES[(R() * FILM_LINES.length) | 0], 1.8);
+      } else if (roll < 0.68 && call < 2) {
+        q.mode = 'watch'; q.t = 0; q.watchDur = 7 + R() * 4; q.wx = x; q.wz = z; q.calling = true; q.called = false; q.approach = false; call++;
+        if (call === 1 && R() < 0.7) g.ui?.subtitle(CALL_LINES[(R() * CALL_LINES.length) | 0], 2.2);
+      } else if (d < 12) {
+        q.prevMode = 'ring'; q.mode = 'flee'; q.t = -3 - R() * 3; q.tx = q.x + dx / d * 20; q.tz = q.z + dz / d * 20;
+      }
+    });
+    return { film, call };
+  }
+
   step(p, dt, t, px, pz) {
     const g = this.game, h = p.h, R = this.R;
     const far = Math.hypot(p.x - px, p.z - pz) > 90;
@@ -306,6 +343,16 @@ export class PedestrianSystem {
       advanceGait(h, dt); return;
     }
     if (h.state === 'getup') { h.stateT += dt; if (h.stateT > 1.2) { h.state = 'walk'; h.stateT = 0; } advanceGait(h, dt); return; }
+    if (h.state === 'stagger') {
+      h.stateT += dt; h.speed = 0;
+      const k = Math.max(0, 1 - h.stateT / 0.3);
+      if (k > 0 && p.kb) {
+        const r = g.col.resolveCircle(p.x + p.kb.x * k * dt, p.z + p.kb.z * k * dt, 0.3, h.y + 0.3, 1.4, true);
+        h.x = r.x; h.z = r.z;
+      }
+      if (h.stateT > 0.42) { h.state = 'idle'; h.stateT = 0; p.kb = null; }
+      advanceGait(h, dt); return;
+    }
     let tx = p.tx, tz = p.tz, speed = p.speed;
     if (p.mode === 'wait') {
       // move to the curb and wait for the signal
@@ -326,23 +373,48 @@ export class PedestrianSystem {
       if (h.punchT > 0) h.punchT = Math.max(0, h.punchT - dt);
       const fx = pl.x - p.x, fz = pl.z - p.z, fd = Math.hypot(fx, fz);
       if (pl.vehicle || p.t > 25 || fd > 30 || cr?.endKind || (cr?.aiming && cr.weapon !== 'fist' && cr.weapon !== 'bat')) {
-        p.mode = 'flee'; p.prevMode = 'ring'; p.t = -5;
+        p.mode = 'flee'; p.prevMode = 'ring'; p.t = -5; h.guard = false;
         p.tx = p.x - fx / (fd || 1) * 25; p.tz = p.z - fz / (fd || 1) * 25;
       } else {
         tx = pl.x; tz = pl.z; speed = fd > 1.25 ? 3.4 : 0;
+        h.guard = fd < 4;
         p.fightCd = (p.fightCd || 0) - dt;
         if (fd < 1.45) {
           h.yaw = dampAngle(h.yaw, Math.atan2(fx, fz), 10, dt);
-          if (p.fightCd <= 0) { p.fightCd = 1.1 + R() * 0.6; h.punchT = 0.45; setTimeout(() => cr?.npcPunch(p), 180); }
+          if (p.fightCd <= 0) {
+            // a jab or two, now and then a wild hook
+            const kind = R() < 0.2 ? 'hook' : R() < 0.5 ? 'jab' : 'cross';
+            p.fightCd = 1.0 + R() * 0.7; h.punchKind = kind; h.punchT = h.punchDur = kind === 'hook' ? 0.5 : 0.36;
+            setTimeout(() => cr?.npcPunch(p, kind), kind === 'hook' ? 230 : 150);
+          }
         }
+      }
+    }
+    if (p.mode === 'watch') {
+      p.t += dt;
+      if (p.approach && Math.hypot(p.ax - p.x, p.az - p.z) > 0.6 && p.t < 15) {
+        // walking over for a better look
+        tx = p.ax; tz = p.az; speed = 1.7;
+      } else {
+        if (p.approach) { p.approach = false; p.t = 0; }
+        speed = 0; tx = p.x; tz = p.z;
+        h.yaw = dampAngle(h.yaw, Math.atan2(p.wx - p.x, p.wz - p.z), 6, dt);
+        h.state = p.calling ? 'call' : 'photo';
+        if (p.calling && !p.called && p.t > 3.5) { p.called = true; g.crime?.report('assault', p.wx, p.wz, 0.5); }
+        if (p.t > p.watchDur) { p.mode = 'ring'; p.calling = false; h.state = 'walk'; this.setRingTarget(p); }
       }
     }
     if (p.mode === 'held') {
       // held up at gunpoint: hands up, frozen, then runs once the gun is lowered
       p.t += dt; speed = 0; tx = p.x; tz = p.z;
       h.state = 'surrender';
-      if (p.t > 0) { p.mode = 'flee'; p.prevMode = 'ring'; p.t = -6; const a = Math.random() * Math.PI * 2; p.tx = p.x + Math.cos(a) * 30; p.tz = p.z + Math.sin(a) * 30; h.state = 'run'; }
+      if (p.t > 0) {
+        p.mode = 'flee'; p.prevMode = 'ring'; p.t = -6; h.state = 'run';
+        const a = p.fleeFrom ? Math.atan2(p.x - p.fleeFrom.x, p.z - p.fleeFrom.z) : Math.random() * Math.PI * 2;
+        p.tx = p.x + Math.sin(a) * 30; p.tz = p.z + Math.cos(a) * 30; p.fleeFrom = null;
+      }
     }
+    if (p.mode !== 'fight' && h.guard) h.guard = false;
     if (p.mode === 'flee') {
       p.t += dt; speed = 4.2;
       if (p.t > 1.4) { p.mode = p.prevMode || 'ring'; if (p.mode === 'ring') this.setRingTarget(p); }
@@ -405,7 +477,7 @@ export class PedestrianSystem {
     h.speed = sp;
     if (sp > 0.25) h.yaw = dampAngle(h.yaw, Math.atan2(p.vx, p.vz), 8, dt);
     else if (p.mode === 'wait' && p.cross) h.yaw = dampAngle(h.yaw, Math.atan2(p.cross.x - p.x, p.cross.z - p.z), 4, dt);
-    if (p.mode !== 'idle' && p.mode !== 'talk' && p.mode !== 'held') h.state = sp > 3.2 ? 'run' : sp > 0.2 ? 'walk' : (p.mode === 'wait' ? (h.state === 'phone' ? 'phone' : 'idle') : h.state);
+    if (p.mode !== 'idle' && p.mode !== 'talk' && p.mode !== 'held' && !(p.mode === 'watch' && !p.approach)) h.state = sp > 3.2 ? 'run' : sp > 0.2 ? 'walk' : (p.mode === 'wait' ? (h.state === 'phone' ? 'phone' : 'idle') : h.state);
     advanceGait(h, dt);
     // arrival
     if (d < 0.6) {

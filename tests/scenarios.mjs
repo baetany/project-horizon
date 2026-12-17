@@ -254,6 +254,8 @@ export default {
   async gangs(page, out, res) { await (await import('./debug/gangs.mjs')).default(page, out, res); },
   async audio(page, out, res) { await (await import('./debug/audio.mjs')).default(page, out, res); },
   async credits(page, out, res) { await (await import('./debug/credits.mjs')).default(page, out, res); },
+  async fight(page, out, res) { await (await import('./debug/fight.mjs')).default(page, out, res); },
+  async guardprobe(page, out, res) { await (await import('./debug/guardprobe.mjs')).default(page, out, res); },
   async heli(page, out, res) { await (await import('./debug/heli.mjs')).default(page, out, res); },
   async race(page, out, res) { await (await import('./debug/race.mjs')).default(page, out, res); },
   // Realistic people: wait for the skinned bodies, then photograph a busy sidewalk and the beach.

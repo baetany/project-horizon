@@ -100,6 +100,16 @@ export class Audio {
     this.env(g, t, 0.01, vol, dur);
     o.connect(g).connect(this.sfxBus); o.start(t); o.stop(t + dur + 0.05);
   }
+  // air moving past: band-passed noise sweeping up in pitch
+  whoosh(dur, f0, f1, vol) {
+    const c = this.ctx, t = c.currentTime;
+    const s = this.noiseSrc(), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = 'bandpass'; f.Q.value = 1.4;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.7);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f).connect(g).connect(this.sfxBus); s.start(t, Math.random()); s.stop(t + dur + 0.02);
+  }
+
   burst(dur, freq, vol, type = 'lowpass', when = 0) {
     const c = this.ctx, t = c.currentTime + when;
     const s = this.noiseSrc(), f = c.createBiquadFilter(), g = c.createGain();
@@ -161,7 +171,7 @@ export class Audio {
           break;
         }
         case 'explosion': this.burst(1.6, 260, 1.0 * vol, 'lowpass'); this.burst(0.5, 2200, 0.5 * vol, 'lowpass'); this.tone(48, 1.1, 'sine', 0.9 * vol, 0, 0.5); break;
-        case 'swing': this.burst(0.14, 1800, 0.12 * vol, 'bandpass'); break;
+        case 'swing': this.whoosh(o.heavy ? 0.24 : 0.15, o.heavy ? 380 : 700, o.heavy ? 1700 : 2800, (o.heavy ? 0.2 : 0.13) * vol); break;
         case 'punch': this.burst(0.08, 600, 0.5 * vol); this.tone(110, 0.09, 'sine', 0.4 * vol, 0, 0.6); break;
         case 'reload': this.burst(0.04, 3000, 0.25, 'bandpass'); this.burst(0.05, 2200, 0.3, 'bandpass', 0.5); this.burst(0.05, 2600, 0.3, 'bandpass', 1.1); break;
         case 'dry': this.burst(0.03, 3500, 0.2, 'highpass'); break;
@@ -358,7 +368,7 @@ export class Audio {
     }
     const kind = o.kind || 'pistol';
     const key = name === 'gun' ? 'gun_' + kind : name;
-    let buf = B.pick(key), rate = 1;
+    let buf = name === 'punch' ? B.pickMatch('punch', o.heavy ? /punch_h/ : /punch_m/) : B.pick(key), rate = 1;
     // a weapon without its own recording borrows another one, retuned
     if (!buf && name === 'gun') { buf = B.pick('gun_pistol'); rate = { smg: 1.12, rifle: 0.9, shotgun: 0.78 }[kind] || 1; }
     if (!buf) return false;
@@ -370,6 +380,8 @@ export class Audio {
       far = clamp(Math.hypot(o.x - cam.x, o.z - cam.z) / 160, 0, 1);
     }
     this.playBuf(buf, vol * gain, { pan, far, rate, jitter: name === 'gun' || name === 'explosion' ? 0.1 : 0.06 });
+    // a hook or a bat lands with weight: a short low thump under the slap
+    if (name === 'punch' && o.heavy && far < 0.5) this.tone(70, 0.12, 'sine', 0.55 * vol * (1 - far), 0, 0.5);
     // a car crash needs more body than a metal plate: a low thump under it
     if (name === 'crash' && far < 0.5) {
       this.tone(52, 0.3, 'sine', 0.5 * vol * (1 - far), 0, 0.6);

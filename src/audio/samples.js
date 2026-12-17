@@ -55,6 +55,12 @@ export class SampleBank {
     const ok = list.map((f) => this.buffers.get(f)).filter(Boolean);
     return ok.length ? ok[Math.floor(Math.random() * ok.length)] : null;
   }
+  // like pick, but only among the files whose name matches (heavy or light takes)
+  pickMatch(name, re) {
+    const list = (this.sfx[name] || []).filter((f) => re.test(f));
+    const ok = list.map((f) => this.buffers.get(f)).filter(Boolean);
+    return ok.length ? ok[Math.floor(Math.random() * ok.length)] : this.pick(name);
+  }
   // a decoded loop as { buffer, loopStart, loopEnd }, or null
   loop(name) {
     const l = this.loops[name], buffer = l && this.buffers.get(l.file);

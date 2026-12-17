@@ -74,6 +74,15 @@ export class Player {
       h.lean = clamp(angleDiff(before, this.yaw) * 0.0, -0.2, 0.2);
     }
     if (this.lockYaw != null) this.yaw = dampAngle(this.yaw, this.lockYaw, 18, dt);
+    // a punch turns you to face the person it is aimed at, and steps you in if they are just out of reach
+    if (this.faceT > 0) { this.faceT -= dt; this.yaw = this.faceYaw; }
+    if (this.lungeLeft > 0 && dt > 0) {
+      // a set distance at a quick pace, whatever the frame rate
+      const step = Math.min(this.lungeLeft, 9 * dt);
+      this.lungeLeft -= step;
+      this.vx = this.lungeDx * step / dt; this.vz = this.lungeDz * step / dt;
+      if (this.lungeLeft <= 1e-3) this.lungeLeft = 0, this.lungeStop = true;
+    } else if (this.lungeStop) { this.lungeStop = false; this.vx = this.vz = 0; }
     // Jump
     if (input.pressed('jump') && this.grounded && !this.inWater) {
       this.vy = 5.6; this.grounded = false; g.audio?.sfx('jump');

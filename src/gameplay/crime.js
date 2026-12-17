@@ -18,6 +18,16 @@ const CRIME_TXT = { shots: '총격 신고', assault: '폭행 신고', carjack: '
 const COP_LINES = ['경찰이다! 멈춰!', '손 들어!', '거기 서!', '무기 내려놔!', '지원 요청한다!', '용의자 발견!'];
 const PED_FIGHT = ['한번 해보자는 거야?', '너 지금 뭐 하는 거야!', '덤벼!', '참는 것도 한계가 있지!'];
 const PED_SCREAM = ['꺄악!', '도망쳐!', '총이야!', '살려줘요!', '경찰 불러요!'];
+const PED_OUCH = ['악!', '왜 때려요!', '아파!', '미쳤어요?', '경찰 불러요!'];
+const PED_PLEAD = ['그만해요!', '때리지 마세요!', '잘못했어요!', '아악, 그만!'];
+const isChild = (q) => /child/.test(q.h?.avatar || q.h?._av || ''); // body id from the avatar pool
+// bare-knuckle moves: jab and cross rock people back, the hook and the bat put them down
+const MELEE = {
+  jab:   { dur: 0.3,  hit: 0.1,  rate: 0.26, reach: 1.6,  mul: 0.6, heavy: false },
+  cross: { dur: 0.34, hit: 0.12, rate: 0.3,  reach: 1.7,  mul: 0.8, heavy: false },
+  hook:  { dur: 0.48, hit: 0.2,  rate: 0.55, reach: 1.75, mul: 1.5, heavy: true },
+  bat:   { dur: 0.55, hit: 0.2,  rate: 0.72, reach: 2.2,  mul: 1,   heavy: true },
+};
 const JACK_LINES = ['내 차야!', '뭐 하는 거예요!', '도둑이야!', '경찰 부를 거예요!'];
 
 // Places that the crime system adds to the city: [kind, block i, block j, label].
@@ -999,8 +1009,9 @@ export class CrimeSystem {
       if (y < hy - 0.05 || y > hy + (down ? 0.45 : 1.85)) return;
       best = { t, kind, target, head: y > hy + 1.5, ...extra };
     };
-    for (const p of g.npc.peds) if (Math.abs(p.x - ox) < range && Math.abs(p.z - oz) < range) humanTest(p.x, p.h.y, p.z, p.h.state === 'down', p, 'ped');
-    for (const p of g.npc.statics) if (Math.abs(p.x - ox) < range && Math.abs(p.z - oz) < range) humanTest(p.x, p.h.y, p.z, p.h.state === 'down' || p.h.state === 'lie', p, 'static');
+    // children can't be hurt: shots pass them by
+    for (const p of g.npc.peds) if (Math.abs(p.x - ox) < range && Math.abs(p.z - oz) < range && !isChild(p)) humanTest(p.x, p.h.y, p.z, p.h.state === 'down', p, 'ped');
+    for (const p of g.npc.statics) if (Math.abs(p.x - ox) < range && Math.abs(p.z - oz) < range && !isChild(p)) humanTest(p.x, p.h.y, p.z, p.h.state === 'down' || p.h.state === 'lie', p, 'static');
     for (const c of this.cops) humanTest(c.x, c.h.y, c.z, c.down, c, 'cop');
     if (g.underworld) for (const f of g.underworld.fighters) if (Math.abs(f.x - ox) < range && Math.abs(f.z - oz) < range) humanTest(f.x, f.h.y, f.z, f.down, f, 'fighter');
     g.mp?.remotes?.forEach((r) => { if (!r.inCar && r.human) humanTest(r.human.x, r.human.y, r.human.z, false, r, 'remote', { remoteId: r.id }); });
@@ -1061,36 +1072,60 @@ export class CrimeSystem {
     }
   }
 
-  hurtPed(p, dmg, dirYaw, isStatic = false, melee = false) {
-    const h = p.h;
+  hurtPed(p, dmg, dirYaw, isStatic = false, melee = false, heavy = true) {
+    const h = p.h, R = this.R;
     p.hp = (p.hp ?? 1) - dmg;
     h.fallDir = dirYaw;
     if (p.hp <= 0) {
       // out of the fight: stays down for a long while, then is picked up
-      h.state = 'down'; h.stateT = -90; p.injured = true;
+      h.state = 'down'; h.stateT = -90; p.injured = true; h.guard = false;
       if (!isStatic) { p.mode = 'ring'; p.vx = p.vz = 0; }
-    } else if (!isStatic && melee && (p.mode === 'fight' || (!/child/.test(p.h.avatar || '') && this.R() < 0.35))) {
-      // some people punch back
-      h.state = 'down'; h.stateT = 2.6;
-      if (p.mode !== 'fight') this.game.ui.subtitle(PED_FIGHT[(this.R() * PED_FIGHT.length) | 0], 1.8);
-      p.mode = 'fight'; p.t = 0; p.fightCd = 0.6;
-      return;
     } else {
-      h.state = 'down'; h.stateT = 1.5;
-      if (!isStatic) { p.prevMode = 'ring'; p.mode = 'flee'; p.t = -6; }
+      // some people punch back; who does is settled the first time they are hit
+      if (p.brave === undefined) p.brave = !/child|elder/.test(h.avatar || h._av || '') && R() < 0.35;
+      const fights = !isStatic && melee && (p.mode === 'fight' || p.brave);
+      if (!isStatic && melee && !heavy) {
+        // a jab or a cross rocks them back a step instead of knocking them over
+        h.state = 'stagger'; h.stateT = 0; h.staggerSide = R() < 0.5 ? -1 : 1;
+        h.staggerDir = Math.cos(h.yaw - dirYaw) < 0 ? 1 : -1; // facing the punch: lean back, hit from behind: lurch forward
+        p.kb = { x: Math.sin(dirYaw) * 2.2, z: Math.cos(dirYaw) * 2.2 };
+        p.vx = p.vz = 0;
+      } else {
+        h.state = 'down'; h.stateT = fights ? 2.6 : 1.5;
+      }
+      if (fights) {
+        if (p.mode !== 'fight') this.game.ui.subtitle(PED_FIGHT[(R() * PED_FIGHT.length) | 0], 1.8);
+        p.mode = 'fight'; p.t = 0; p.fightCd = heavy ? 0.6 : 0.45 + R() * 0.35;
+        return;
+      }
+      if (!isStatic && melee && !heavy) {
+        // not a fighter: hands up to shield the face for a moment, then runs from you
+        p.mode = 'held'; p.t = -1.3; p.fleeFrom = { x: p.x - Math.sin(dirYaw) * 3, z: p.z - Math.cos(dirYaw) * 3 };
+        if (R() < 0.6) this.game.ui.subtitle(PED_PLEAD[(R() * PED_PLEAD.length) | 0], 1.4);
+        return;
+      }
+      if (!isStatic) {
+        p.prevMode = 'ring'; p.mode = 'flee'; p.t = -6;
+        p.tx = p.x + Math.sin(dirYaw) * 25; p.tz = p.z + Math.cos(dirYaw) * 25;
+      }
     }
-    if (this.R() < 0.5) this.game.ui.subtitle(PED_SCREAM[(this.R() * PED_SCREAM.length) | 0], 1.4);
+    if (R() < 0.5) this.game.ui.subtitle(melee ? PED_OUCH[(R() * PED_OUCH.length) | 0] : PED_SCREAM[(R() * PED_SCREAM.length) | 0], 1.4);
   }
 
   // A pedestrian in a fist fight lands a punch.
-  npcPunch(q) {
+  npcPunch(q, kind = 'cross') {
     const g = this.game, p = g.player;
-    if (p.vehicle || this.endKind) return;
+    if (p.vehicle || this.endKind || q.h.state === 'stagger' || q.h.state === 'down') return;
     const dx = p.x - q.x, dz = p.z - q.z;
-    if (Math.hypot(dx, dz) > 1.6) return;
-    this.hurtPlayer(0.06 + this.R() * 0.04);
-    g.audio?.sfx('punch', { x: q.x, z: q.z });
-    g.camRig.shake = Math.max(g.camRig.shake || 0, 0.25);
+    if (Math.hypot(dx, dz) > (kind === 'hook' ? 1.7 : 1.6)) return;
+    const heavy = kind === 'hook';
+    // fists up and not swinging: the punch lands on the forearms
+    const blocked = p.human.guard && !(p.human.punchT > 0) && Math.cos(p.yaw - Math.atan2(-dx, -dz)) > 0.3;
+    this.hurtPlayer((0.06 + this.R() * 0.04) * (heavy ? 1.6 : kind === 'jab' ? 0.7 : 1) * (blocked ? 0.35 : 1));
+    this.fightT = 5;
+    g.audio?.sfx('punch', { x: q.x, z: q.z, heavy: heavy && !blocked, vol: blocked ? 0.6 : 1 });
+    g.camRig.shake = Math.max(g.camRig.shake || 0, blocked ? 0.1 : heavy ? 0.4 : 0.25);
+    if (blocked && this.R() < 0.4) g.ui.toast('막았다!', 'info');
   }
 
   knockDown(c, dirYaw, cop = false) {
@@ -1120,7 +1155,7 @@ export class CrimeSystem {
       if (p.vehicle) { p.vehicle.applyDamage(0.4 * (1 - dp / 9), g); this.hurtPlayer(0.35 * (1 - dp / 9)); }
       else { this.hurtPlayer(0.85 * (1 - dp / 9)); p.vy = 6; p.vx += (p.x - x) / (dp || 1) * 6; p.vz += (p.z - z) / (dp || 1) * 6; }
     }
-    g.npc.near(x, z, 9, (q) => this.hurtPed(q, 1.2 * (1 - Math.hypot(q.x - x, q.z - z) / 10), Math.atan2(q.x - x, q.z - z)));
+    g.npc.near(x, z, 9, (q) => !isChild(q) && this.hurtPed(q, 1.2 * (1 - Math.hypot(q.x - x, q.z - z) / 10), Math.atan2(q.x - x, q.z - z)));
     for (const c of this.cops) if (!c.down && Math.hypot(c.x - x, c.z - z) < 8) this.knockDown(c, Math.atan2(c.x - x, c.z - z), true);
     if (g.underworld) for (const f of g.underworld.fighters.slice()) { const d = Math.hypot(f.x - x, f.z - z); if (!f.down && d < 9) g.underworld.hit(f, 1.6 * (1 - d / 10), Math.atan2(f.x - x, f.z - z), !srcVehicle || srcVehicle === p.vehicle || srcVehicle.kind === 'player'); }
     for (const v of g.vehicles.list) {
@@ -1232,38 +1267,86 @@ export class CrimeSystem {
 
   // ------------------------------------------------------------------ melee
   melee(wid) {
-    const g = this.game, p = g.player, w = WEAPONS[wid];
-    p.human.punchT = p.human.punchDur = wid === 'bat' ? 0.55 : 0.38;
-    this.meleeHitT = 0.16;
-    this.meleeW = wid;
-    g.audio?.sfx('swing');
+    const g = this.game, p = g.player, h = p.human;
+    // punches thrown in quick succession go jab, cross, hook
+    if (wid === 'fist') { this.combo = this.comboT > 0 ? ((this.combo || 0) + 1) % 3 : 0; this.comboT = 1.0; }
+    const kind = wid === 'bat' ? 'bat' : ['jab', 'cross', 'hook'][this.combo || 0];
+    const M = MELEE[kind];
+    h.punchKind = kind; h.punchT = h.punchDur = M.dur;
+    this.meleeHitT = M.hit; this.meleeKind = kind; this.meleeW = wid;
+    this.fireT = M.rate; this.fightT = 5;
+    // soft lock: turn to the nearest person in front and step in if they are just out of reach
+    const tgt = this.meleeTarget = this.pickMeleeTarget(3.4);
+    if (tgt) {
+      const dx = tgt.x - p.x, dz = tgt.z - p.z, d = Math.hypot(dx, dz) || 1;
+      p.faceYaw = Math.atan2(dx, dz); p.faceT = M.dur; p.yaw = p.faceYaw; h.yaw = p.yaw;
+      const gap = d - (M.reach - 0.45);
+      if (gap > 0.05) { p.lungeLeft = gap; p.lungeDx = dx / d; p.lungeDz = dz / d; }
+    }
+    g.audio?.sfx('swing', { heavy: M.heavy });
+  }
+  // who a punch thrown now would go to: close, and in the direction you are moving or looking
+  pickMeleeTarget(r) {
+    const g = this.game, p = g.player;
+    const yaw = Math.hypot(p.vx, p.vz) > 1 ? p.yaw : g.camRig.yaw;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    let best = null, bestS = Infinity;
+    const consider = (x, z, o, bias = 0) => {
+      const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz);
+      if (d > r || d < 0.05) return;
+      const cos = (dx * fx + dz * fz) / d;
+      if (cos < 0.3) return;
+      const sc = d + (1 - cos) * 2.2 - bias;
+      if (sc < bestS) { bestS = sc; best = { x, z, o }; }
+    };
+    // children are never a target
+    const ok = (q) => !q.injured && !isChild(q) && q.h.state !== 'down' && q.h.state !== 'fall' && q.h.state !== 'lie';
+    g.npc.near(p.x, p.z, r, (q) => { if (ok(q)) consider(q.x, q.z, q, q.mode === 'fight' ? 0.6 : 0); });
+    for (const q of g.npc.statics) if (ok(q) && Math.abs(q.x - p.x) < r && Math.abs(q.z - p.z) < r) consider(q.x, q.z, q);
+    if (g.underworld) for (const f of g.underworld.fighters) if (!f.down) consider(f.x, f.z, f, 0.3);
+    for (const c of this.cops) if (!c.down) consider(c.x, c.z, c);
+    return best;
   }
   meleeResolve() {
-    const g = this.game, p = g.player, w = WEAPONS[this.meleeW];
+    const g = this.game, p = g.player, w = WEAPONS[this.meleeW], M = MELEE[this.meleeKind] || MELEE.cross;
     const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
-    const test = (x, z) => { const dx = x - p.x, dz = z - p.z, ah = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx); return ah > -0.2 && ah < w.range && lat < 0.9; };
-    let hitAny = false;
+    const reach = this.meleeW === 'bat' ? w.range : M.reach;
+    const test = (x, z) => { const dx = x - p.x, dz = z - p.z, ah = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx); return ah > -0.2 && ah < reach && lat < 0.95; };
+    const dmg = w.dmg * M.mul, heavy = M.heavy;
     bus.emit('playerMelee', { test });
-    for (const q of [...g.npc.peds, ...g.npc.statics]) {
-      if (!test(q.x, q.z) || q.injured) continue;
-      this.hurtPed(q, w.dmg, p.yaw, q.mode === 'static', true);
-      this.report('assault', q.x, q.z);
-      hitAny = true; break;
+    const hitPed = (q) => { this.hurtPed(q, dmg, p.yaw, q.mode === 'static', true, heavy); this.report('assault', q.x, q.z); return q; };
+    const hitFighter = (f) => { g.underworld.hit(f, dmg, p.yaw, true); this.report('assault', f.x, f.z); return f; };
+    const hitCop = (c) => { c.hp -= dmg; if (c.hp <= 0) this.knockDown(c, p.yaw, true); this.raise('copAssault', 2); return c; };
+    let hit = null;
+    // the person the punch was aimed at first, then anyone else in reach
+    const T = this.meleeTarget?.o;
+    if (T && test(T.x, T.z)) {
+      if (this.cops.includes(T)) { if (!T.down) hit = hitCop(T); }
+      else if (g.underworld?.fighters.includes(T)) { if (!T.down) hit = hitFighter(T); }
+      else if (!T.injured && !isChild(T) && T.h.state !== 'down') hit = hitPed(T);
     }
-    if (!hitAny && g.underworld) for (const f of g.underworld.fighters) {
+    if (!hit) for (const q of [...g.npc.peds, ...g.npc.statics]) {
+      if (!test(q.x, q.z) || q.injured || isChild(q)) continue;
+      hit = hitPed(q); break;
+    }
+    if (!hit && g.underworld) for (const f of g.underworld.fighters) {
       if (f.down || !test(f.x, f.z)) continue;
-      g.underworld.hit(f, w.dmg, p.yaw, true);
-      this.report('assault', f.x, f.z);
-      hitAny = true; break;
+      hit = hitFighter(f); break;
     }
-    if (!hitAny) for (const c of this.cops) {
+    if (!hit) for (const c of this.cops) {
       if (c.down || !test(c.x, c.z)) continue;
-      c.hp -= w.dmg;
-      if (c.hp <= 0) this.knockDown(c, p.yaw, true);
-      this.raise('copAssault', 2);
-      hitAny = true; break;
+      hit = hitCop(c); break;
     }
-    if (hitAny) { g.audio?.sfx('punch'); this.panic(p.x, p.z, 18); }
+    this.meleeTarget = null;
+    if (!hit) return;
+    g.audio?.sfx('punch', { heavy, x: hit.x, z: hit.z });
+    g.camRig.shake = Math.max(g.camRig.shake || 0, heavy ? 0.32 : 0.14);
+    // a split-second freeze sells the impact
+    this.hitStopUntil = performance.now() + (heavy ? 85 : 40);
+    if (this.meleeW === 'fist') {
+      // a fist fight draws a crowd: some film it, some call the police
+      if (!(this.crowdT > 0)) { g.npc.watchFight?.(p.x, p.z); this.crowdT = 8; }
+    } else this.panic(p.x, p.z, 18);
   }
 
   // ------------------------------------------------------------------ end states
@@ -1380,7 +1463,7 @@ export class CrimeSystem {
     }
     if (this.focusOn) { c.focus = Math.max(0, (c.focus ?? 1) - rdt * 0.1); if (c.focus <= 0) { this.focusOn = false; g.audio?.sfx('focusOut'); } }
     else c.focus = Math.min(1, (c.focus ?? 1) + rdt * 0.012);
-    if (!this.wheel.open) g.timeScale = this.focusOn ? 0.45 : 1;
+    if (!this.wheel.open) g.timeScale = this.focusOn ? 0.45 : performance.now() < (this.hitStopUntil || 0) ? 0.08 : 1;
     document.body.classList.toggle('focus-on', this.focusOn);
     // aim / fire on foot
     const onFoot = !p.vehicle && !p.passengerOf && !p.aircraft && !p.chute && !p.inWater;
@@ -1394,8 +1477,13 @@ export class CrimeSystem {
     this._wasAiming = this.aiming;
     h.aim = this.aiming && isGun(wid) ? this.aimDir() : null;
     this.fireT -= dt; this.recoil = damp(this.recoil, 0, 6, dt);
+    this.comboT = Math.max(0, (this.comboT || 0) - dt);
+    this.fightT = Math.max(0, (this.fightT || 0) - rdt);
+    this.crowdT = Math.max(0, (this.crowdT || 0) - rdt);
+    // fists up while a fight is on, or while holding aim with bare hands
+    h.guard = onFoot && wid === 'fist' && !busy && (this.fightT > 0 || this.aiming) && Math.hypot(p.vx, p.vz) < 5;
     if (h.punchT > 0) h.punchT = Math.max(0, h.punchT - dt);
-    if (this.meleeHitT > 0) { this.meleeHitT -= dt; if (this.meleeHitT <= 0) this.meleeResolve(); }
+    if (this.meleeHitT > 0) { this.meleeHitT -= dt; if (this.meleeHitT <= 0) { if (p.lungeLeft > 0) this.meleeHitT = 1e-3; else this.meleeResolve(); } }
     if (this.reloadT > 0) { this.reloadT -= dt; if (this.reloadT <= 0) { this.autoReload(wid); } }
     if (onFoot && !busy && !this.wheel.open) {
       if (input.pressed('reload') && w.mag && (this.mag[wid] || 0) < w.mag && (c.ammo[wid] || 0) > 0 && this.reloadT <= 0) { this.reloadT = 1.4; g.audio?.sfx('reload'); }
