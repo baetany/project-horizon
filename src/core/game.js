@@ -262,7 +262,7 @@ export class Game {
     }
     const cp = this.camera.position;
     const p = this.player;
-    const focus = p.vehicle || p.passengerOf || p;
+    const focus = p.vehicle || p.passengerOf || p.aircraft || p;
     this.env.update(simDt, cp, { x: focus.x, y: focus.y, z: focus.z });
     this.ocean.setSky(this.env.sunDir, this.env.sun.color, this.env.zenithColor, this.env.horizonColor);
     this.terrain.update(dt, cp.x, cp.z);

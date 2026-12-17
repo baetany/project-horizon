@@ -50,6 +50,8 @@ export class SaveSystem {
     const p = g.player, v = p.vehicle;
     g.progress.syncCar(v);
     s.pos = { x: v ? v.x : p.x, z: v ? v.z : p.z, yaw: v ? v.yaw : p.yaw, inCar: v && v.ownedUid ? v.ownedUid : null };
+    // saved mid-flight: come back beside the helipad, not under the helicopter (could be inside a building)
+    if (p.aircraft && g.aircraft) { const pad = g.aircraft.pad; s.pos = { x: pad.x, z: pad.z + 12, yaw: Math.PI, inCar: null }; }
     return { v: VERSION, t: Date.now(), state: s, env: { hour: g.env.hour, weather: g.env.weather }, missions: g.missions?.saveData() || null };
   }
 
@@ -125,6 +127,8 @@ export class SaveSystem {
     // remove previously spawned owned cars
     for (const v of g.vehicles.list.slice()) if (v.ownedUid) g.vehicles.remove(v);
     if (g.player.vehicle) { g.player.vehicle = null; g.camRig.setMode('foot'); }
+    if (g.player.aircraft) { g.player.aircraft = null; g.camRig.setMode('foot'); }
+    if (g.aircraft && !g.aircraft.h.wreck) g.aircraft.reset();
     g.places?.applyOutfit();
     const pos = s.pos;
     const garage = g.city.pois.garage;

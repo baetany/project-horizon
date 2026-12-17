@@ -29,7 +29,7 @@ export class Player {
   update(dt, input, camYaw) {
     const h = this.human;
     if (this.vehicle?.model.bike) { seatOnBike(h, this.vehicle); return; }
-    if (this.vehicle || this.passengerOf) { h.visible = false; return; }
+    if (this.vehicle || this.passengerOf || this.aircraft) { h.visible = false; return; }
     h.visible = true; h.roll = 0;
     if (this.downT > 0) {
       // thrown off a motorcycle: fall, lie for a moment, get up

@@ -171,7 +171,7 @@ export class TrafficSystem {
       });
       if (!hit) {
         const pl = g.player;
-        if (!pl.vehicle && Math.abs(pl.x - p.x) < 1.6 && Math.abs(pl.z - p.z) < 1.6) hit = true;
+        if (!pl.vehicle && !pl.aircraft && Math.abs(pl.x - p.x) < 1.6 && Math.abs(pl.z - p.z) < 1.6) hit = true;
       }
       if (!hit && g.npc && g.npc.blocked(p.x, p.z, 1.7)) hit = true;
       if (!hit && g.remotes && g.remotes.blocked(p.x, p.z, 1.8)) hit = true;

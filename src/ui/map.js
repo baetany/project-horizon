@@ -14,6 +14,7 @@ export const POI_ICONS = {
   cafe: { c: '#c08552', t: 'C' }, tour: { c: '#06d6a0', t: 'i' }, photo: { c: '#4cc9f0', t: 'P' }, race: { c: '#ef476f', t: 'R' },
   clothes: { c: '#f78fb3', t: 'S' }, taxi: { c: '#ffd60a', t: 'T' }, gallery: { c: '#9d8df1', t: 'A' },
   police: { c: '#3d6bff', t: 'P' }, hospital: { c: '#ff4d5e', t: '+' }, gun: { c: '#e8a33a', t: 'W' }, store: { c: '#2fbf71', t: '24' },
+  heli: { c: '#7fd1ff', t: 'H' },
 };
 
 export class CityMap {

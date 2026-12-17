@@ -72,6 +72,13 @@ export function stuntLaneAt(x, z, pad = 2) {
   return null;
 }
 
+// Helipad on the second cargo pier: the flyable helicopter parks here (nose to land).
+export const HELIPADS = [{ id: 'port', x: 1128, z: 870, yaw: -Math.PI / 2, r: 9 }];
+export function helipadAt(x, z, pad = 0) {
+  for (const h of HELIPADS) if (Math.hypot(x - h.x, z - h.z) < h.r + pad) return h;
+  return null;
+}
+
 // District classification for a point.
 export const DISTRICTS = {
   cbd:         { name: '센트럴 비즈니스 지구', en: 'Downtown', color: '#7fb4ff' },

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import {
   WORLD, GRID_X, GRID_Z, ROAD_TYPES, gridRoadTypeX, gridRoadTypeZ, districtAt, specialBlock, isParkBlock,
-  OCEAN_BLVD_X, coastX, LANDMARKS, stuntLaneAt,
+  OCEAN_BLVD_X, coastX, LANDMARKS, stuntLaneAt, helipadAt,
 } from './layout.js';
 import { GeometryBuilder, rectPoly, hexToRgb } from '../utils/geom.js';
 import { rng, smoothstep, clamp, hash2 } from '../utils/math.js';
@@ -80,7 +80,7 @@ export class City {
   }
 
   addProp(type, x, z, { y = null, rot = 0, s = 1, c = 0, collide = true } = {}) {
-    if (stuntLaneAt(x, z, 3)) return;
+    if (stuntLaneAt(x, z, 3) || helipadAt(x, z, 4)) return;
     const gy = y ?? this.hm.height(x, z) + (this.onBlock(x, z) ? 0.15 : 0);
     if (!this.props[type]) this.props[type] = [];
     const p = { x, y: gy, z, rot, s, c, type, broken: false };

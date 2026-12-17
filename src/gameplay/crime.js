@@ -1215,6 +1215,7 @@ export class CrimeSystem {
       document.body.classList.remove('end-busted', 'end-wasted');
       this.elEnd.hidden = true;
       const p = g.player, c = this.S;
+      if (p.aircraft) g.aircraft.exit(true);
       if (p.vehicle) { const v = p.vehicle; g.vehicles.exit(); if (p.vehicle) { p.vehicle = null; v.driver = null; v.kind = 'crashed'; } g.camRig.setMode('foot'); }
       const f = this.focus();
       const site = this.nearestSite(kind === 'busted' ? 'police' : 'hospital', f.x, f.z);
@@ -1306,7 +1307,7 @@ export class CrimeSystem {
     if (!this.wheel.open) g.timeScale = this.focusOn ? 0.45 : 1;
     document.body.classList.toggle('focus-on', this.focusOn);
     // aim / fire on foot
-    const onFoot = !p.vehicle && !p.passengerOf && !p.inWater;
+    const onFoot = !p.vehicle && !p.passengerOf && !p.aircraft && !p.inWater;
     this.aiming = onFoot && !busy && !this.wheel.open && input.isDown('aim') && (isGun(wid) || wid === 'fist' || wid === 'bat');
     g.camRig.aiming = this.aiming && isGun(wid);
     p.lockYaw = this.aiming ? g.camRig.yaw : null;
@@ -1375,7 +1376,7 @@ export class CrimeSystem {
 
   updateBusted(dt) {
     const g = this.game, p = g.player, f = this.focus();
-    if (this.level === 0) { this.bustT = 0; return; }
+    if (this.level === 0 || (p.aircraft && !p.aircraft.landed)) { this.bustT = 0; return; }
     let close = false;
     const mv = p.vehicle ? p.vehicle.speed : Math.hypot(p.vx, p.vz);
     for (const c of this.cops) {

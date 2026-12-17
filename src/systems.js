@@ -16,6 +16,7 @@ import { Net } from './net/net.js';
 import { CrimeSystem } from './gameplay/crime.js';
 import { StorySystem } from './story/story.js';
 import { StuntSystem } from './gameplay/stunts.js';
+import { AircraftSystem } from './gameplay/aircraft.js';
 import { log } from './core/log.js';
 
 export function installSystems(game) {
@@ -35,6 +36,7 @@ export function installSystems(game) {
     game.missions = new MissionSystem(game);
     game.story = new StorySystem(game);
     game.stunts = new StuntSystem(game);
+    game.aircraft = new AircraftSystem(game);
     await step(0.93, '숨겨진 별 배치 중');
     game.collectibles = new Collectibles(game);
     game.photo = new PhotoMode(game);
@@ -66,7 +68,7 @@ export function installSystems(game) {
     addEventListener('pointerdown', unlock, { capture: true });
     addEventListener('keydown', unlock, { capture: true });
 
-    game.systems.push(game.traffic, game.npc, game.vehicles, game.stunts, game.crime, game.places, game.missions, game.story, game.collectibles, game.photo, game.mp, glue, game.saves, game.ui, game.audio);
+    game.systems.push(game.traffic, game.npc, game.vehicles, game.stunts, game.crime, game.places, game.aircraft, game.missions, game.story, game.collectibles, game.photo, game.mp, glue, game.saves, game.ui, game.audio);
     game.saves.newGame();
     log.info('systems ready');
   };

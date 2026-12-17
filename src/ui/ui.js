@@ -18,6 +18,7 @@ export const CONTROLS = [
   ['Q', '손 흔들기'], ['R', '라디오 채널 (차 안), 재장전 (걸을 때)'], ['Enter / T', '채팅'], ['Backspace', '차량 도로로 복귀'], ['ESC', '일시정지'],
   ['마우스 오른쪽 / C', '조준'], ['마우스 왼쪽 / X', '공격, 발사'], ['1 ~ 6', '무기 바로 고르기'], ['Tab (누르고 있기)', '무기 휠'], ['B', '집중 모드 (슬로 모션)'],
   ['차 안에서 마우스 오른쪽 + 왼쪽', '창밖으로 쏘기 (권총, SMG)'], ['F (멈춘 차 옆에서)', '차 빼앗기'],
+  ['헬기 (항구 헬기장에서 F)', 'W S 앞뒤, A D 방향, Space 상승, Shift 하강'],
 ];
 
 export class UI {
@@ -336,7 +337,7 @@ export class UI {
     c.addEventListener('touchstart', (e) => { const t = e.touches[0]; tp = { x: t.clientX, y: t.clientY, vx: this.mapView.x, vz: this.mapView.z, moved: false }; }, { passive: true });
     c.addEventListener('touchmove', (e) => { if (!tp) return; const t = e.touches[0]; const dx = t.clientX - tp.x, dy = t.clientY - tp.y; if (Math.abs(dx) + Math.abs(dy) > 6) tp.moved = true; this.mapView.x = tp.vx - dx / this.mapView.scale; this.mapView.z = tp.vz - dy / this.mapView.scale; }, { passive: true });
     c.addEventListener('touchend', () => { if (tp && !tp.moved) { const r = c.getBoundingClientRect(); this.setWaypoint(this.mapView.x + (tp.x - r.left - r.width / 2) / this.mapView.scale, this.mapView.z + (tp.y - r.top - r.height / 2) / this.mapView.scale); } tp = null; });
-    const leg = Object.entries(POI_ICONS).map(([k, v]) => `<span><i style="background:${v.c}"></i>${{ home: '집', garage: '차고', dealer: '자동차 매장', mod: '튜닝샵', cafe: '카페', tour: '관광', photo: '사진', race: '레이스', clothes: '옷가게', taxi: '택시', gallery: '갤러리', police: '경찰서', hospital: '병원', gun: '총포상', store: '편의점' }[k]}</span>`).join('');
+    const leg = Object.entries(POI_ICONS).map(([k, v]) => `<span><i style="background:${v.c}"></i>${{ home: '집', garage: '차고', dealer: '자동차 매장', mod: '튜닝샵', cafe: '카페', tour: '관광', photo: '사진', race: '레이스', clothes: '옷가게', taxi: '택시', gallery: '갤러리', police: '경찰서', hospital: '병원', gun: '총포상', store: '편의점', heli: '헬기장' }[k]}</span>`).join('');
     $('mapLegend').innerHTML = leg + '<span><i style="background:#ff4d6d"></i>목표</span><span><i style="background:#3fe0d0"></i>친구</span>';
   }
   openMap() {
@@ -361,7 +362,7 @@ export class UI {
     this.game.audio?.sfx('click');
   }
   clearWaypoint() { this.waypoint = null; this.route = null; }
-  focus() { const p = this.game.player; return p.vehicle || p; }
+  focus() { const p = this.game.player; return p.vehicle || p.aircraft || p; }
 
   drawBigMap() {
     const c = $('bigmap'), g = this.game;

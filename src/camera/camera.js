@@ -29,7 +29,7 @@ export class CameraRig {
     const [dx, dy] = input.consumeLook();
     const wheel = input.consumeWheel();
     const p = game.player;
-    const veh = p.vehicle || p.passengerOf;
+    const veh = p.vehicle || p.passengerOf || p.aircraft;
     const looked = Math.abs(dx) + Math.abs(dy) > 0.0001;
     if (input.pressed('view')) this.view = (this.view + 1) % 3;
 
@@ -59,7 +59,7 @@ export class CameraRig {
       if (this.autoTimer <= 0 && speed > 2) {
         const behind = v.yaw + (v.speedSigned < -1 ? Math.PI : 0);
         this.yaw = dampAngle(this.yaw, behind, 2.5, dt);
-        this.pitch = damp(this.pitch, 0.16, 1.5, dt);
+        this.pitch = damp(this.pitch, p.aircraft ? 0.3 : 0.16, 1.5, dt);
       }
       const lookBack = input.isDown('lookBack');
       this.carDist = clamp(this.carDist + wheel * 0.8, 4.5, 16);

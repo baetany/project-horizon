@@ -49,6 +49,7 @@ export class Places {
   update(dt) {
     const g = this.game, p = g.player, ui = g.ui;
     if (g.titleMode || ui.panelOpen) return;
+    if (p.aircraft) { if (g.input.pressed('phone')) this.openPhone(); return; }
     const v = p.vehicle;
     const fx = v ? v.x : p.x, fz = v ? v.z : p.z;
     // POI prompts
@@ -70,7 +71,7 @@ export class Places {
     } else if (v) {
       if (v.speed < 2) ui.prompt('enter', '내리기', 0);
     }
-    if (g.input.pressed('enter')) {
+    if (g.input.pressed('enter') && !(g.aircraft?.nearBoard && !v)) {
       if (p.passengerOf) g.mp?.leavePassenger();
       else if (!g.vehicles.tryEnterExit() && !v) g.mp?.tryBoardFriend();
     }

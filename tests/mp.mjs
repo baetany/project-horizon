@@ -83,10 +83,20 @@ await ev(A, () => { const g = window.__game; g.mp.chat('안녕! 같이 드라이
 await simWait(B, 2);
 res.bChat = await ev(B, () => document.getElementById('chatLog').textContent);
 // A drives its car; B should see a remote car moving
-await ev(A, () => { const g = window.__game; const v = g.places.activeVehicle(); g.player.place(v.x + 2.5, v.z, 0); g.vehicles.enter(v); });
+await ev(A, (bike) => { const g = window.__game; let v = g.places.activeVehicle(); if (bike) v = g.vehicles.spawn('falcon', { x: g.player.x + 3, z: g.player.z, yaw: 0, kind: 'parked', color: '#d6352b' }); g.player.place(v.x + 2.5, v.z, 0); g.vehicles.enter(v); }, !!process.env.BIKE);
 await A.keyboard.down('KeyW'); await simWait(A, 3); await A.keyboard.up('KeyW');
 await simWait(B, 1.5);
-res.bSeesCar = await ev(B, () => { const g = window.__game; const r = [...g.mp.remotes.values()][0]; return r && r.car ? { model: r.car.model.id, speedKmh: Math.round(r.car.speed * 3.6), inList: g.vehicles.list.includes(r.car) } : null; });
+res.bSeesCar = await ev(B, () => { const g = window.__game; const r = [...g.mp.remotes.values()][0]; return r && r.car ? { model: r.car.model.id, speedKmh: Math.round(r.car.speed * 3.6), inList: g.vehicles.list.includes(r.car), rider: r.human.visible ? r.human.state : 'hidden' } : null; });
+// helicopter: A gets out, boards the helicopter (moved next to A) and climbs; B should see it in the air
+if (process.env.AIR) {
+  await ev(A, () => { const g = window.__game; const v = g.player.vehicle; if (v) { v.vx = v.vz = 0; v.speed = 0; g.vehicles.exit(); } const h = g.aircraft.h; h.x = g.player.x + 8; h.z = g.player.z; h.y = g.aircraft.groundAt(h.x, h.z, 999); g.player.place(h.x, h.z + 3, 0); g.aircraft.board(); h.spin = 1; });
+  await A.keyboard.down('Space'); await simWait(A, 3); await A.keyboard.up('Space');
+  await A.keyboard.down('KeyW'); await simWait(A, 2); await A.keyboard.up('KeyW');
+  await simWait(B, 1.5);
+  res.bSeesHeli = await ev(B, () => { const g = window.__game; const r = [...g.mp.remotes.values()][0]; const m = r?.heli; const a = window.__game; return m ? { visible: m.visible, alt: Math.round(m.position.y - a.ground.at(m.position.x, m.position.z, 999)), human: r.human.visible, car: !!r.car } : null; });
+  res.aHeli = await ev(A, () => { const h = window.__game.aircraft.h; return { alt: Math.round(h.y - window.__game.aircraft.groundAt(h.x, h.z, h.y)), kmh: Math.round(h.speed * 3.6) }; });
+  await B.screenshot({ path: `${out}/B-heli.png` });
+}
 // world host sync: host sets weather and time; guest follows
 const host = res.aSees.isGuest ? B : A, guest = host === A ? B : A;
 await ev(host, () => { const g = window.__game; g.env.setWeather('rain'); g.env.setHour(20); g.mp.syncWorld(); });

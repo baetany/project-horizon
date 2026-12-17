@@ -2,7 +2,7 @@
 // at crosswalks, avoid each other, jump out of the way of fast cars, relax at
 // the beach, chat on their phones and can be talked to (E).
 import { Human, advanceGait } from '../player/human.js';
-import { GRID_X, GRID_Z, coastX, districtAt, stuntLaneAt } from '../world/layout.js';
+import { GRID_X, GRID_Z, coastX, districtAt, stuntLaneAt, helipadAt } from '../world/layout.js';
 import { clamp, rng, damp, dampAngle } from '../utils/math.js';
 import { bus } from '../core/log.js';
 
@@ -72,7 +72,7 @@ export class PedestrianSystem {
   buildStatics() {
     const R = rng(31337), city = this.game.city;
     const add = (x, z, state, yaw, extra = {}, role = 'casual') => {
-      if (stuntLaneAt(x, z, 3)) return;
+      if (stuntLaneAt(x, z, 3) || helipadAt(x, z, 4)) return;
       const p = new Ped(this.seed++, R);
       p.h.role = role;
       p.mode = 'static'; p.state = state;
@@ -380,7 +380,7 @@ export class PedestrianSystem {
         const ox = p.x - o.x, oz = p.z - o.z, od = Math.hypot(ox, oz);
         if (od < 0.9 && od > 1e-3) { sx += ox / od * (0.9 - od) * 3; sz += oz / od * (0.9 - od) * 3; }
       });
-      if (!g.player.vehicle) {
+      if (!g.player.vehicle && !g.player.aircraft) {
         const ox = p.x - g.player.x, oz = p.z - g.player.z, od = Math.hypot(ox, oz);
         if (od < 1.0 && od > 1e-3) { sx += ox / od * (1.0 - od) * 4; sz += oz / od * (1.0 - od) * 4; }
       }
