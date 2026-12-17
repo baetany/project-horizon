@@ -32,7 +32,72 @@
 위키미디어 공용(Wikimedia Commons) 파일과, Freesound 녹음을 5초씩 모은 ESC-50 데이터셋
 (Karol J. Piczak, https://github.com/karolpiczak/ESC-50, 데이터셋 전체는 CC BY-NC 3.0)에서 CC0와 CC BY 녹음만 골랐고,
 충격음, 문, 동전, 주사위 같은 짧은 소리는 Kenney(kenney.nl)의 CC0 효과음 묶음에서 가져왔어요.
+라디오 음악은 작곡가 Kevin MacLeod(incompetech.com)의 연주곡이고 CC BY 4.0이에요. 원본과 같은 파일을
+그 곡을 쓰는 공개 GitHub 저장소에서 받았고, 파일 안에 적힌 작곡가 정보로 진짜인지 확인했어요.
 잘라 쓰고 음량을 맞추고 MP3로 바꿨어요(tools/audio/build.py). 원본 페이지에서 작가와 라이선스 원문을 볼 수 있어요.
+
+### 라디오 음악
+
+- MTA, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/CrazyMew37/grindworks_quirky_tweaks에서 (라디오 BLOCK 104.7)  
+  https://incompetech.com
+- Griphop, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/Three-s-A-Crowd-Games/foodtruck-sim에서 (라디오 BLOCK 104.7)  
+  https://incompetech.com
+- Movement Proposition, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/CrazyMew37/grindworks_quirky_tweaks에서 (라디오 BLOCK 104.7)  
+  https://incompetech.com
+- Basement Floor, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/CrazyMew37/grindworks_quirky_tweaks에서 (라디오 BLOCK 104.7)  
+  https://incompetech.com
+- Hitman, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/CrazyMew37/grindworks_quirky_tweaks에서 (라디오 BLOCK 104.7)  
+  https://incompetech.com
+- Disco Lounge, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/CrazyMew37/grindworks_quirky_tweaks에서 (라디오 SOUL 98.1)  
+  https://incompetech.com
+- Who Likes to Party, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/CrazyMew37/grindworks_quirky_tweaks에서 (라디오 SOUL 98.1)  
+  https://incompetech.com
+- Cold Funk, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/GBliss04/Pickle-Provisions에서 (라디오 SOUL 98.1)  
+  https://incompetech.com
+- Groove Grove, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/Cyberiada2024-2025/Faster-Than-Scrap에서 (라디오 SOUL 98.1)  
+  https://incompetech.com
+- Boogie Party, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/Three-s-A-Crowd-Games/foodtruck-sim에서 (라디오 SOUL 98.1)  
+  https://incompetech.com
+- Shiny Tech, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/CrazyMew37/grindworks_quirky_tweaks에서 (라디오 NEON 89 FM)  
+  https://incompetech.com
+- Enter the Party, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/CrazyMew37/grindworks_quirky_tweaks에서 (라디오 NEON 89 FM)  
+  https://incompetech.com
+- Cut and Run, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/CrazyMew37/grindworks_quirky_tweaks에서 (라디오 NEON 89 FM)  
+  https://incompetech.com
+- Electrodoodle, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/dorodri3/tcdriver에서 (라디오 NEON 89 FM)  
+  https://incompetech.com
+- Volatile Reaction, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/CrazyMew37/grindworks_quirky_tweaks에서 (라디오 NEON 89 FM)  
+  https://incompetech.com
+- Summon the Rawk, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/dorodri3/tcdriver에서 (라디오 COAST ROCK 101)  
+  https://incompetech.com
+- Hotrock, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/Urutau-Games/horse-power에서 (라디오 COAST ROCK 101)  
+  https://incompetech.com
+- Big Rock, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/jstinapay/Last-Delivery에서 (라디오 COAST ROCK 101)  
+  https://incompetech.com
+- Eighties Action, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/Three-s-A-Crowd-Games/foodtruck-sim에서 (라디오 COAST ROCK 101)  
+  https://incompetech.com
+- Metalmania, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/dorodri3/tcdriver에서 (라디오 COAST ROCK 101)  
+  https://incompetech.com
+- Latin Industries, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/CrazyMew37/grindworks_quirky_tweaks에서 (라디오 SOL 95.1)  
+  https://incompetech.com
+- Verano Sensual, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/Three-s-A-Crowd-Games/foodtruck-sim에서 (라디오 SOL 95.1)  
+  https://incompetech.com
+- Notanico Merengue, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/Three-s-A-Crowd-Games/foodtruck-sim에서 (라디오 SOL 95.1)  
+  https://incompetech.com
+- Arroz Con Pollo, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/Three-s-A-Crowd-Games/foodtruck-sim에서 (라디오 SOL 95.1)  
+  https://incompetech.com
+- Samba Isobel, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/ExpressiveIntelligence/Academical3에서 (라디오 SOL 95.1)  
+  https://incompetech.com
+- Airport Lounge, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/CrazyMew37/grindworks_quirky_tweaks에서 (라디오 SMOOTH 92.3)  
+  https://incompetech.com
+- Night on the Docks - Sax, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/dorodri3/tcdriver에서 (라디오 SMOOTH 92.3)  
+  https://incompetech.com
+- Rollin at 5, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/Three-s-A-Crowd-Games/foodtruck-sim에서 (라디오 SMOOTH 92.3)  
+  https://incompetech.com
+- Space Jazz, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/Three-s-A-Crowd-Games/foodtruck-sim에서 (라디오 SMOOTH 92.3)  
+  https://incompetech.com
+- On Hold for You, Kevin MacLeod (incompetech.com), CC BY 4.0, 파일은 github.com/Three-s-A-Crowd-Games/foodtruck-sim에서 (라디오 SMOOTH 92.3)  
+  https://incompetech.com
 
 ### 효과음
 

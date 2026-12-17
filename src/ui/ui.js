@@ -91,6 +91,7 @@ export class UI {
       else if (act === 'multi') this.openMultiplayer(true);
       else if (act === 'settings') this.openSettings();
       else if (act === 'controls') this.openControls();
+      else if (act === 'credits') this.openCredits();
     });
     $('panelClose').addEventListener('click', () => this.closePanel());
     $('panel').addEventListener('mousedown', (e) => { if (e.target === $('panel')) this.closePanel(); });
@@ -142,7 +143,7 @@ export class UI {
         <div class="row claude-row"><claude-share></claude-share><claude-people></claude-people><claude-comment></claude-comment></div>
         <button class="btn" data-a="resume">계속하기</button>
         <div class="row"><button class="btn alt" data-a="save">저장하기</button><button class="btn alt" data-a="load">불러오기</button><button class="btn alt" data-a="map">지도</button><button class="btn alt" data-a="phone">휴대폰</button></div>
-        <div class="row"><button class="btn alt" data-a="multi">친구와 함께</button><button class="btn alt" data-a="settings">설정</button><button class="btn alt" data-a="controls">조작법</button></div>
+        <div class="row"><button class="btn alt" data-a="multi">친구와 함께</button><button class="btn alt" data-a="settings">설정</button><button class="btn alt" data-a="controls">조작법</button><button class="btn alt" data-a="credits">출처</button></div>
         <div class="mrow"><span>날씨</span><div class="row">${Object.keys(w).map((k) => `<button class="btn alt" data-w="${k}">${w[k].name}</button>`).join('')}</div></div>
         <div class="mrow"><span>시간</span><div class="row">${[[7, '아침'], [13, '낮'], [18.6, '저녁'], [22, '밤']].map(([h, n]) => `<button class="btn alt" data-h="${h}">${n}</button>`).join('')}</div></div>
         <button class="btn alt" data-a="title">타이틀 화면으로</button>
@@ -161,6 +162,7 @@ export class UI {
       else if (a === 'multi') this.openMultiplayer(false);
       else if (a === 'settings') this.openSettings(() => this.pause());
       else if (a === 'controls') this.openControls(() => this.pause());
+      else if (a === 'credits') this.openCredits(() => this.pause());
       else if (a === 'title') { g.saves.autosave('title'); this.panelOnClose = null; this.closePanel(); this.showTitle(); }
     };
   }
@@ -190,6 +192,26 @@ export class UI {
   openControls(back) {
     this.openPanel('조작법', `<div class="keys">${CONTROLS.map(([k, v]) => `<div><kbd>${esc(k)}</kbd><span>${esc(v)}</span></div>`).join('')}</div>
       <p class="meta" style="margin-top:14px;color:var(--dim)">터치 기기에서는 왼쪽 조이스틱으로 이동하고, 오른쪽 화면을 드래그해서 시점을 돌려요.</p>`, back);
+  }
+
+  // who made the music and the sounds; CC BY asks for the credit where people hear it
+  async openCredits(back) {
+    const body = (stations) => {
+      const list = stations.length ? stations.map((st) => `<div class="cr-st"><b>${esc(st.name)}</b>${st.genre ? ` <small>${esc(st.genre)}</small>` : ''}
+        <ul>${st.tracks.map((t) => `<li>"${esc(t.title)}" ${esc(t.artist || '')}${t.artist === 'Kevin MacLeod' ? ' (incompetech.com)' : ''}</li>`).join('')}</ul></div>`).join('')
+        : '<p class="meta">라디오 음악 파일을 아직 못 불러왔어요.</p>';
+      return `<p>라디오 곡은 모두 사람이 직접 작곡하고 연주한 곡이에요. AI로 만든 음악은 없어요.</p>
+        <div class="cr-grid">${list}</div>
+        <p class="meta">음악: Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License, creativecommons.org/licenses/by/4.0</p>
+        <p class="meta">효과음: Freesound 녹음을 모은 ESC-50 데이터셋(Karol J. Piczak)의 CC0, CC BY 녹음, 위키미디어 공용, Kenney(kenney.nl) CC0 효과음. 잘라 쓰고 음량을 맞췄어요.</p>
+        <p class="meta">파일마다 작가, 원본 주소, 라이선스는 게임 폴더의 CREDITS.md에 모두 적어 뒀어요.</p>`;
+    };
+    const B = this.game.audio?.bank;
+    let stations = B?.stations || [];
+    if (!stations.length) {
+      try { const r = await fetch('assets/audio/manifest.json'); if (r.ok) stations = ((await r.json()).stations || []).filter((x) => x.tracks?.length); } catch { /* offline */ }
+    }
+    this.openPanel('음악·소리 출처', body(stations), back);
   }
 
   openSettings(back) {

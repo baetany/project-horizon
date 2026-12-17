@@ -462,9 +462,9 @@ export class Audio {
       if (!paused && this.bank?.ready) this.weatherSounds(dt, rainLvl, inCity, night, cam);
       // helicopters report in during the frame (see heli()); loudest one wins
       if (L.heli) {
-        const h = this.heliNow || { lvl: 0, pan: 0 };
+        const h = this.heliNow || { lvl: 0, pan: 0, spin: 0 };
         L.heli.g.gain.setTargetAtTime(paused ? 0 : h.lvl * (G.heli ?? 1), t, 0.15);
-        L.heli.src.playbackRate.setTargetAtTime(0.85 + h.spin * 0.2, t, 0.3);
+        L.heli.src.playbackRate.setTargetAtTime(0.85 + (h.spin || 0) * 0.2, t, 0.3);
         this.heliNow = null;
       }
       // distant horns in the city
@@ -476,24 +476,29 @@ export class Audio {
         this.sfx('horn', { vol: 0.5, x: cam.x + Math.sin(a) * r, z: cam.z + Math.cos(a) * r });
       }
       if (paused && this.sirenL) { this.sirenL.w.g.gain.setTargetAtTime(0, t, 0.1); this.sirenL.y.g.gain.setTargetAtTime(0, t, 0.1); }
-      // radio: each car keeps its own station, like a preset
-      const R = this.radioReal;
-      if (R) {
-        if (v !== this.radioCar) {
-          this.radioCar = v;
-          if (v) {
-            if (v.radioPreset === undefined) v.radioPreset = this.userOff ? 0 : 1 + Math.floor(Math.random() * R.stations.length);
-            this.station = v.radioPreset;
-            this.changedAt = performance.now();
-            if (this.station > 0) R.tune(this.station - 1, true); else R.off();
-          } else R.off();
-        }
-        if (v) v.radioPreset = this.station;
-        const want = v && this.station > 0 && !paused;
-        if (want && !R.on) R.tune(this.station - 1, true);
-        else if (!want && R.on) R.off();
-      } else if (v && this.station > 0 && !paused) this.radio(t);
-    } catch { /* ignore */ }
+    } catch (err) { if (!this.lastErr) { this.lastErr = String(err?.stack || err).slice(0, 400); console.warn('audio update', err); } }
+    // the radio runs on its own, so a fault in another sound never silences it
+    try { this.radioTick(g.player.vehicle || g.player.passengerOf, g.paused || g.titleMode, this.ctx.currentTime); } catch (err) { if (!this.lastErr) this.lastErr = String(err?.stack || err).slice(0, 400); }
+  }
+
+  // radio: each car keeps its own station, like a preset
+  radioTick(v, paused, t) {
+    const R = this.radioReal;
+    if (R) {
+      if (v !== this.radioCar) {
+        this.radioCar = v;
+        if (v) {
+          if (v.radioPreset === undefined) v.radioPreset = this.userOff ? 0 : 1 + Math.floor(Math.random() * R.stations.length);
+          this.station = v.radioPreset;
+          this.changedAt = performance.now();
+          if (this.station > 0) R.tune(this.station - 1, true); else R.off();
+        } else R.off();
+      }
+      if (v) v.radioPreset = this.station;
+      const want = v && this.station > 0 && !paused;
+      if (want && !R.on) R.tune(this.station - 1, true);
+      else if (!want && R.on) R.off();
+    } else if (v && this.station > 0 && !paused) this.radio(t);
   }
 
   radio(t) {

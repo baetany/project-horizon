@@ -56,6 +56,7 @@ export default async function (page, out, res) {
     const g = window.__game, L = g.audio.ambLoops || {};
     return { fire: L.fire ? +L.fire.g.gain.value.toFixed(3) : null, flash: +(g.env.flash || 0).toFixed(3), thunderT: +(g.audio.thunderT || 0).toFixed(1), rain: L.rain ? +L.rain.g.gain.value.toFixed(3) : null };
   });
+  res.radioDbg = await ev(() => { const a = window.__game.audio, v = window.__game.player.vehicle; return { lastErr: a.lastErr || null, preset: v?.radioPreset, same: a.radioCar === v, userOff: !!a.userOff, st: a.station }; });
   const r1 = await ev(() => { const a = window.__game.audio, R = a.radioReal; return R ? { on: R.on, st: a.station, track: R.track?.title, t: R.el?.currentTime, paused: R.el?.paused, err: R.el?.error?.code || null, text: document.getElementById('radio').textContent } : null; });
   await wait(4000);
   const r2 = await ev(() => { const R = window.__game.audio.radioReal; return R ? { t: R.el?.currentTime } : null; });
@@ -63,7 +64,7 @@ export default async function (page, out, res) {
   await page.screenshot({ path: `${out}/radio.png` });
   // next station, then off, then leave the car
   await page.keyboard.press('KeyR'); await wait(1200);
-  res.next = await ev(() => { const a = window.__game.audio, S = document.getElementById('radioStrip'); return { st: a.station, name: a.stationName, on: a.radioReal?.on, strip: S.hidden ? null : [...S.children].map((d) => (d.className === 'on' ? '*' : '') + d.querySelector('b').textContent) }; });
+  res.next = await ev(() => { const a = window.__game.audio, S = document.getElementById('radioStrip'); return { st: a.station, name: a.stationName, on: a.radioReal?.on, text: a.radioText, since: Math.round(performance.now() - (a.changedAt || 0)), label: document.getElementById('radio').textContent, strip: S.hidden ? null : [...S.children].map((d) => (d.className === 'on' ? '*' : '') + d.querySelector('b').textContent) }; });
   await page.screenshot({ path: `${out}/strip.png` });
   res.errors = errors;
 }

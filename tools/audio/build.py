@@ -120,7 +120,7 @@ def main():
     stations = {s['id']: dict(s, tracks=[]) for s in src['stations']}
     credits = []
     for e in src['items']:
-        name, kind = e['name'], e['kind']
+        name, kind = e.get('name', e['id']), e['kind']
         print(kind, name, '<-', e['title'])
         fn = fetch(e['url'])
         if kind == 'sfx':
@@ -178,6 +178,8 @@ def write_credits(items, stations):
              '위키미디어 공용(Wikimedia Commons) 파일과, Freesound 녹음을 5초씩 모은 ESC-50 데이터셋',
              '(Karol J. Piczak, https://github.com/karolpiczak/ESC-50, 데이터셋 전체는 CC BY-NC 3.0)에서 CC0와 CC BY 녹음만 골랐고,',
              '충격음, 문, 동전, 주사위 같은 짧은 소리는 Kenney(kenney.nl)의 CC0 효과음 묶음에서 가져왔어요.',
+             '라디오 음악은 작곡가 Kevin MacLeod(incompetech.com)의 연주곡이고 CC BY 4.0이에요. 원본과 같은 파일을',
+             '그 곡을 쓰는 공개 GitHub 저장소에서 받았고, 파일 안에 적힌 작곡가 정보로 진짜인지 확인했어요.',
              '잘라 쓰고 음량을 맞추고 MP3로 바꿨어요(tools/audio/build.py). 원본 페이지에서 작가와 라이선스 원문을 볼 수 있어요.', '']
     for kind, head in (('track', '라디오 음악'), ('sfx', '효과음'), ('loop', '배경 소리(반복 재생용으로 이어 붙임)')):
         rows = [e for e in items if e['kind'] == kind]
@@ -187,9 +189,10 @@ def write_credits(items, stations):
         for e in rows:
             extra = f" (라디오 {names.get(e.get('station'), '')})" if kind == 'track' else ''
             for c in [e] + e.get('parts', []):
-                if c['page'] in seen: continue
-                seen.add(c['page'])
+                if (c['page'], c['title']) in seen: continue
+                seen.add((c['page'], c['title']))
                 via = {'ESC-50': ', ESC-50 데이터셋에서', 'Kenney': ' (여러 파일)'}.get(c.get('via'), '')
+                if c.get('via') == 'GitHub': via = f", 파일은 github.com/{c['repo']}에서"
                 lines.append(f"- {c['title']}, {c['artist']}, {c['license']}{via}{extra}  ")
                 lines.append(f"  {c['page']}")
         lines.append('')
