@@ -71,7 +71,7 @@ export class TrafficSystem {
   }
 
   // ---------------------------------------------------------------- spawning
-  trySpawn() {
+  trySpawn(forceId = null, minD = SPAWN_MIN, maxD = SPAWN_MAX) {
     const g = this.game, p = g.player;
     const px = p.vehicle ? p.vehicle.x : p.x, pz = p.vehicle ? p.vehicle.z : p.z;
     const R = this.R;
@@ -80,13 +80,13 @@ export class TrafficSystem {
       const s = R.range(5, lane.length - 8);
       const pt = lane.sample(s);
       const d = Math.hypot(pt.x - px, pt.z - pz);
-      if (d < SPAWN_MIN || d > SPAWN_MAX) continue;
+      if (d < minD || d > maxD) continue;
       // keep spacing in that lane
       if (lane.cars.some((o) => Math.abs(o.s - s) < 18)) continue;
       if (g.vehicles.pointBlocked(pt.x, pt.z, 3)) continue;
-      const id = pickWeighted(R, TRAFFIC_MIX);
+      const id = forceId || pickWeighted(R, TRAFFIC_MIX);
       const m = MODEL_BY_ID[id];
-      if ((lane.edge.type === 'mountain') && (id === 'truck')) continue;
+      if ((lane.edge.type === 'mountain') && (id === 'truck' || id === 'armored')) continue;
       const v = g.vehicles.spawn(id, { x: pt.x, z: pt.z, yaw: Math.atan2(pt.dx, pt.dz), kind: 'traffic', color: R.pick(m.paints) });
       if (id === 'police') { v.police = false; v.signOn = false; v.patrol = true; }
       const a = new Agent(v, lane, s, R);
@@ -94,9 +94,9 @@ export class TrafficSystem {
       v.driver = a;
       lane.cars.push(a);
       this.agents.push(a);
-      return true;
+      return a;
     }
-    return false;
+    return null;
   }
 
   despawn(a) {

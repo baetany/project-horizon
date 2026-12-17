@@ -114,6 +114,24 @@ export const MODELS = [
     paints: ['#e0e3e6', '#d8452c', '#2d5f9a'], sound: { base: 18, range: 0.7, gears: 6, diesel: true }, box: true,
   },
   {
+    // cash-in-transit truck: the box truck body in armour grey, heavy and slow
+    id: 'armored', name: 'Stronghold', ko: '현금 수송차', cls: '수송차', price: 0, seats: 2,
+    L: 6.1, W: 2.25, wr: 0.44, ww: 0.3, wb: 3.8, bot: 0.5,
+    noseH: 1.35, hoodH: 1.45, deckH: 1.5, tailH: 1.5, beltH: 1.5,
+    ws: 2.6, roofF: 2.3, roofR: 1.1, rearBase: 0.95, roofH: 2.7, cabIn: 0.06, roofIn: 0.12,
+    stats: { accel: 3.4, top: 32, grip: 0.9, brake: 7.5, steer: 0.55, mass: 7800, corner: 5.5, drift: 0.7, offroad: 0.5 },
+    paints: ['#5d6672'], twoTone: '#3e454f', sound: { base: 18, range: 0.7, gears: 6, diesel: true }, box: true, armored: true,
+  },
+  {
+    // army transport that comes out at five stars
+    id: 'army', name: 'Ranger 6x6', ko: '군용 트럭', cls: '군용', price: 0, seats: 2,
+    L: 6.6, W: 2.4, wr: 0.52, ww: 0.36, wb: 4.0, bot: 0.62,
+    noseH: 1.45, hoodH: 1.6, deckH: 1.6, tailH: 1.6, beltH: 1.6,
+    ws: 2.85, roofF: 2.55, roofR: 1.35, rearBase: 1.2, roofH: 2.8, cabIn: 0.06, roofIn: 0.12,
+    stats: { accel: 4.2, top: 36, grip: 1.0, brake: 8, steer: 0.55, mass: 8200, corner: 6, drift: 0.6, offroad: 0.95 },
+    paints: ['#4d5a2c'], twoTone: '#5b6435', sound: { base: 17, range: 0.7, gears: 6, diesel: true }, box: true, military: true,
+  },
+  {
     // sport motorcycle: built by buildBikeGeometry, leans into corners, rider stays visible
     id: 'falcon', name: 'Falcon 900', ko: '팔콘 900', cls: '오토바이', price: 16000, seats: 1, bike: true,
     L: 2.12, W: 0.78, wr: 0.31, ww: 0.17, wb: 1.42, bot: 0.25,
@@ -371,6 +389,14 @@ export function buildCarGeometry(m) {
     const bz0 = -L2 + 0.05, bz1 = m.rearBase - 0.15;
     B.box(0, (m.bot + 0.15 + m.roofH + 1.0) / 2, (bz0 + bz1) / 2, m.W + 0.04, m.roofH + 1.0 - m.bot - 0.15, bz1 - bz0, MAT.paint2);
     B.box(0, m.bot + 0.1, (bz0 + bz1) / 2, m.W - 0.2, 0.2, bz1 - bz0, MAT.trim);
+    if (m.armored) {
+      // steel band, gun ports and a roof hatch on the money box
+      for (const s of [1, -1]) {
+        B.box(s * (W2 + 0.04), m.bot + 1.25, (bz0 + bz1) / 2, 0.03, 0.22, bz1 - bz0 - 0.2, MAT.chrome);
+        for (const zz of [bz0 + 0.9, (bz0 + bz1) / 2, bz1 - 0.9]) B.box(s * (W2 + 0.045), m.roofH + 0.2, zz, 0.03, 0.12, 0.32, MAT.dark);
+      }
+      B.box(0, m.roofH + 1.03, (bz0 + bz1) / 2 - 0.4, 0.9, 0.08, 0.9, MAT.trim);
+    }
   } else {
     const ci = m.cabIn, ri = m.roofIn;
     const base = Math.max(m.beltH, m.hoodH);
@@ -478,6 +504,7 @@ export function buildCarGeometry(m) {
   if (m.box) {
     // rear doors outline + lights
     B.box(0, (m.bot + m.roofH + 1.2) / 2, -L2 + 0.03, 0.03, m.roofH + 0.9 - m.bot, 0.02, MAT.trim, 32);
+    if (m.armored) B.box(0, (m.bot + m.roofH + 1.0) / 2 + 0.1, -L2 + 0.02, m.W - 0.3, m.roofH + 0.7 - m.bot, 0.02, MAT.dark);
   }
   return B.build();
 }

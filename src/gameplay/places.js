@@ -2,6 +2,7 @@
 // tuning garage, café, clothing store, Nova Tower observation deck, mission
 // givers, and the in-game phone (missions, call a car, quick GPS, records).
 import { LOOKS } from '../people/avatars.js';
+import { contractsHtml } from '../missions/contracts.js';
 import { MODELS, MODEL_BY_ID, PLAYER_MODELS, PAINT_SWATCHES, RIM_SWATCHES, GLOW_SWATCHES, drawCarIcon } from '../vehicles/models.js';
 import { LANDMARKS, STUNTS } from '../world/layout.js';
 import { PALETTES } from '../player/human.js';
@@ -49,7 +50,7 @@ export class Places {
   update(dt) {
     const g = this.game, p = g.player, ui = g.ui;
     if (g.titleMode || ui.panelOpen) return;
-    if (p.aircraft) { if (g.input.pressed('phone')) this.openPhone(); return; }
+    if (p.aircraft || p.chute) { if (g.input.pressed('phone')) this.openPhone(); return; }
     const v = p.vehicle;
     const fx = v ? v.x : p.x, fz = v ? v.z : p.z;
     // POI prompts
@@ -350,7 +351,7 @@ export class Places {
 
   cheat(k) {
     const g = this.game, c = g.crime, p = g.player;
-    if (k === 'arms') { for (const [w, n] of [['bat', 0], ['pistol', 90], ['smg', 256], ['shotgun', 56], ['rifle', 240]]) c.give(w, n); }
+    if (k === 'arms') { for (const [w, n] of [['bat', 0], ['pistol', 90], ['smg', 256], ['shotgun', 56], ['rifle', 240]]) c.give(w, n); g.explosives?.give(5); }
     if (k === 'heal') { c.S.health = 1; c.S.armor = 1; }
     if (k === 'clear') c.clearWanted(true);
     if (k === 'wanted') c.raise('copAssault', Math.min(5, c.level + 1));
@@ -368,14 +369,15 @@ export class Places {
   // ------------------------------------------------------------ phone
   openPhone(tab = 'missions') {
     const g = this.game, s = g.state;
-    const tabs = [['story', '스토리'], ['missions', '임무'], ['car', '차량 호출'], ['gps', '길찾기'], ['records', '기록'], ['cheats', '치트']];
+    const tabs = [['story', '스토리'], ['missions', '임무'], ['crime', '의뢰'], ['car', '차량 호출'], ['gps', '길찾기'], ['records', '기록'], ['cheats', '치트']];
     let body = '';
     if (tab === 'story') body = g.story.phoneHtml();
     else if (tab === 'cheats') body = `<p class="meta">친구들끼리 재미로 쓰는 치트예요. 사용하면 그 판에서 바로 적용돼요.</p><div class="list">${[
-      ['arms', '무기 세트 (권총, 기관단총, 산탄총, 소총 + 탄약)'], ['heal', '체력, 방탄복 가득'], ['clear', '수배 해제'], ['wanted', '수배 +1'],
+      ['arms', '무기 세트 (권총, 기관단총, 산탄총, 소총, 점착 폭탄 + 탄약)'], ['heal', '체력, 방탄복 가득'], ['clear', '수배 해제'], ['wanted', '수배 +1'],
       ['car', '슈퍼카 소환 (케스트렐 R9)'], ['money', '$10,000'], ['sun', '날씨 맑음, 낮 12시'], ['rain', '비 오는 밤'], ['god', g.godMode ? '무적 끄기' : '무적 켜기'],
     ].map(([k, n]) => `<div class="mrow"><span>${n}</span><button class="btn alt" data-cheat="${k}">사용</button></div>`).join('')}</div>`;
     else if (tab === 'missions') body = g.missions.listHtml();
+    else if (tab === 'crime') body = contractsHtml(g);
     else if (tab === 'car') {
       body = `<div class="list">${s.cars.map((c) => { const m = MODEL_BY_ID[c.model]; return `<div class="mrow"><div><b>${esc(m.ko)}</b><div class="meta">${m.cls}${c.uid === s.activeCar ? ' · 현재 차량' : ''}</div></div><button class="btn" data-call="${c.uid}">불러오기 $100</button></div>`; }).join('')}</div>`;
     } else if (tab === 'gps') {
@@ -407,6 +409,7 @@ export class Places {
       if (d.gps) { const p = g.city.pois[d.gps]; g.ui.setWaypoint(p.x, p.z, p.label); g.ui.closePanel(); g.ui.toast('GPS: ' + p.label, 'info'); return; }
       if (d.lm) { const l = LANDMARKS.find((x) => x.id === d.lm); g.ui.setWaypoint(l.x, l.z, l.name); g.ui.closePanel(); return; }
       if (d.mission) { g.ui.closePanel(); g.missions.gotoGiver(d.mission); return; }
+      if (d.contract) { g.ui.closePanel(); g.missions.start(d.contract); return; }
       if (d.story) { g.ui.closePanel(); g.story.gotoChapter(+d.story); return; }
       if (d.cheat) { this.cheat(d.cheat); g.audio?.sfx('star'); if (d.cheat === 'god') return this.openPhone('cheats'); g.ui.toast('치트 적용', 'good'); return; }
     };

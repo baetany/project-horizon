@@ -3,6 +3,7 @@
 import { Human, advanceGait } from './human.js';
 import { clamp, damp, dampAngle, angleDiff } from '../utils/math.js';
 import { WORLD } from '../world/layout.js';
+import { updateChute } from './chute.js';
 
 export class Player {
   constructor(game) {
@@ -30,6 +31,7 @@ export class Player {
     const h = this.human;
     if (this.vehicle?.model.bike) { seatOnBike(h, this.vehicle); return; }
     if (this.vehicle || this.passengerOf || this.aircraft) { h.visible = false; return; }
+    if (this.chute) { updateChute(this, dt, input, camYaw); return; }
     h.visible = true; h.roll = 0;
     if (this.downT > 0) {
       // thrown off a motorcycle: fall, lie for a moment, get up

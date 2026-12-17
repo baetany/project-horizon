@@ -99,6 +99,14 @@ export class CameraRig {
       this.shake = Math.max(0, (this.shake || 0) - dt * 1.5);
       if (this.view === 2) dist = 1.2;
       dist = dist + (1.45 - dist) * this.aimK;
+      if (p.chute) {
+        // skydiving / under canopy: pull back and settle in behind the jumper
+        dist = p.chute.open ? 9 : 7; target.y += p.chute.open ? 2.4 : 0.2;
+        if (looked) this.autoTimer = 1.4;
+        this.autoTimer -= dt;
+        if (this.autoTimer <= 0) { this.yaw = dampAngle(this.yaw, p.yaw, p.chute.open ? 2 : 1, dt); this.pitch = damp(this.pitch, p.chute.open ? 0.1 : 0.5, 1.5, dt); }
+        this.baseFov = 72;
+      }
     }
     this.curDist = damp(this.curDist, dist, 6, dt);
     // Desired position

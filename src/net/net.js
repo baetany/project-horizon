@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { Human } from '../player/human.js';
 import { seatOnBike } from '../player/player.js';
 import { buildHeliMesh, animateHeli } from '../gameplay/aircraft.js';
+import { buildCanopy, poseCanopy } from '../player/chute.js';
 import { Vehicle } from '../vehicles/vehicle.js';
 import { MODEL_BY_ID } from '../vehicles/models.js';
 import { clamp, lerp, wrapAngle } from '../utils/math.js';
@@ -19,7 +20,7 @@ import { esc } from '../ui/ui.js';
 import { TRACKS } from '../missions/missions.js';
 import { log, bus } from '../core/log.js';
 
-const STATES = ['idle', 'walk', 'run', 'jump', 'fall', 'sit', 'wave', 'phone', 'swim', 'down', 'getup', 'dance', 'lie', 'talk', 'listen', 'cheer', 'clap', 'photo', 'drink', 'crouch', 'sittable', 'laugh', 'shrug'];
+const STATES = ['idle', 'walk', 'run', 'jump', 'fall', 'sit', 'wave', 'phone', 'swim', 'down', 'getup', 'dance', 'lie', 'talk', 'listen', 'cheer', 'clap', 'photo', 'drink', 'crouch', 'sittable', 'laugh', 'shrug', 'skydive', 'chute'];
 const COLORS = ['#3fe0d0', '#ffd166', '#ef476f', '#7ab8ff', '#c77dff', '#5fe08a', '#ff9f43', '#f78fb3'];
 const SEND_HZ = 12;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -113,10 +114,10 @@ class Remote {
     if (st.n) this.name = String(st.n).slice(0, 14);
     if (HEX.test(st.col)) this.color = st.col;
     const last = this.snaps[this.snaps.length - 1];
-    const key = JSON.stringify(st.p) + JSON.stringify(st.car && [st.car.x, st.car.z, st.car.yaw]);
+    const key = JSON.stringify(st.p) + JSON.stringify(st.car && [st.car.x, st.car.z, st.car.yaw]) + JSON.stringify(st.air && [st.air.x, st.air.y, st.air.z, st.air.yaw]) + (st.ch | 0);
     if (last && last.key === key) return;
     const air = st.air && ['x', 'y', 'z', 'yaw', 'pi', 'ro', 'sp'].every((k) => Number.isFinite(st.air[k])) ? st.air : null;
-    this.snaps.push({ t: performance.now(), p: st.p, car: st.car, air, a: st.a, sp: st.sp, key });
+    this.snaps.push({ t: performance.now(), p: st.p, car: st.car, air, ch: st.ch === 2 ? 2 : st.ch === 1 ? 1 : 0, a: st.a, sp: st.sp, key });
     if (this.snaps.length > 12) this.snaps.shift();
     if (st.look) {
       const h = this.human, L = st.look;
@@ -183,11 +184,17 @@ class Remote {
       m.position.set(lerp(from.x, ab.x, k), lerp(from.y, ab.y, k), lerp(from.z, ab.z, k));
       m.rotation.set(lerp(from.pi, ab.pi, k), from.yaw + wrapAngle(ab.yaw - from.yaw) * k, lerp(from.ro, ab.ro, k), 'YXZ');
       animateHeli(m, clamp(ab.sp, 0, 1), g.realDt || dt, g.time);
-      h.visible = false; this.inAir = true;
+      if (b.ch) this.inAir = false; else { h.visible = false; this.inAir = true; }
     } else {
       if (this.heli) this.heli.visible = false;
       this.inAir = false;
     }
+    // parachute canopy
+    if (b.ch === 2 && !this.car && !this.inAir) {
+      if (!this.canopy) { this.canopy = buildCanopy(this.color); g.scene.add(this.canopy); }
+      this.canopyK = Math.min(1, (this.canopyK || 0) + dt * 1.3);
+      poseCanopy(this.canopy, this.x, this.y, this.z, this.yaw, 0, this.canopyK);
+    } else if (this.canopy) { this.canopy.visible = false; this.canopyK = 0; }
     // name tag
     const ty = this.car ? this.car.y + this.car.model.height + 0.8 : this.inAir ? this.y + 4.6 : this.y + 2.3;
     const tx = this.car ? this.car.x : this.x, tz = this.car ? this.car.z : this.z;
@@ -199,7 +206,7 @@ class Remote {
   }
   get px() { return this.car ? this.car.x : this.x; }
   mapAngle() { return wrapAngle(Math.PI - (this.car ? this.car.yaw : this.yaw)); }
-  dispose() { if (this.car) this.game.vehicles.remove(this.car); if (this.heli) this.game.scene.remove(this.heli); this.game.scene.remove(this.tag); this.tag.material.map?.dispose(); this.tag.material.dispose(); }
+  dispose() { if (this.car) this.game.vehicles.remove(this.car); if (this.heli) this.game.scene.remove(this.heli); if (this.canopy) this.game.scene.remove(this.canopy); this.game.scene.remove(this.tag); this.tag.material.map?.dispose(); this.tag.material.dispose(); }
 }
 
 function hashStr(s) { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
@@ -328,7 +335,8 @@ export class Net {
       st.car = { m: v.model.id, c: c.color, r: c.rim, g: c.glow, s: v.spoiler ? 1 : 0, d: r2(v.damage), x: r2(v.x), y: r2(v.y), z: r2(v.z), yaw: r2(v.yaw), pi: r2(v.pitch), ro: r2(v.roll), st: r2(v.steer), spd: r2(v.speedSigned),
         fl: (v.lights ? 1 : 0) | (v.brakeLight ? 2 : 0) | (v.indL ? 4 : 0) | (v.indR ? 8 : 0) | (v.reversing ? 16 : 0) };
     }
-    if (p.aircraft && g.aircraft) st.air = g.aircraft.netState();
+    if (g.aircraft && (p.aircraft || (g.aircraft.h.pilotless && !g.aircraft.h.wreck))) st.air = g.aircraft.netState();
+    if (p.chute) st.ch = p.chute.open ? 2 : 1;
     if (!this.isGuest) st.w = { h: r2(g.env.hour), w: g.env.weather };
     if (this.friendRace) st.race = { tr: this.friendRace.track, pr: r2(this.friendRace.prog || 0), fin: r2(this.friendRace.fin || 0) };
     return st;

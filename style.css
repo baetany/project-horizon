@@ -222,9 +222,10 @@ claude-share,claude-people,claude-comment{--claude-font-family:'Noto Sans KR',sa
 body.end-wasted canvas,body.end-busted canvas{filter:grayscale(1) contrast(1.15) brightness(.8);transition:filter 1.5s}
 body.end-wasted #bigMsg,body.end-busted #bigMsg,body.end-wasted #prompt,body.end-busted #prompt,body.end-wasted #mission,body.end-busted #mission{visibility:hidden}
 body.focus-on canvas{filter:saturate(.55) contrast(1.12) sepia(.12)}
-#robBar{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);width:280px;text-align:center;font:700 14px var(--font)}
-#robBar div{margin-top:6px;height:6px;background:rgba(0,0,0,.5)}
-#robBar i{display:block;height:100%;width:0;background:#3ecf7a}
+#robBar,#heistBar{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);width:280px;text-align:center;font:700 14px var(--font)}
+#robBar div,#heistBar div{margin-top:6px;height:6px;background:rgba(0,0,0,.5)}
+#robBar i,#heistBar i{display:block;height:100%;width:0;background:#3ecf7a}
+#heistBar{bottom:150px;text-shadow:0 1px 3px #000}#heistBar i{background:#f2c230}
 #dmgVignette{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(170,0,0,.55) 100%)}
 #hud.photo #vitals,#hud.photo #wanted,#hud.photo #weaponHud{display:none}
 /* ---------------- story dialogue ---------------- */
@@ -261,3 +262,11 @@ body.focus-on canvas{filter:saturate(.55) contrast(1.12) sepia(.12)}
 #hud > *{transition:opacity .35s}
 body.talk-cine #hud > *{opacity:0;pointer-events:none}
 body.talk-phone #radar,body.talk-phone #stamina{opacity:0}
+
+/* hacking minigame */
+.hack .hscr{background:#05140c;border:1px solid #1f6f43;border-radius:8px;padding:18px;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;color:#5dff9c;text-shadow:0 0 8px rgba(93,255,156,.5);margin-bottom:12px}
+.hack .hlvl{font-size:12px;opacity:.7;letter-spacing:.2em;margin-bottom:8px}
+.hack .hcode{font-size:34px;letter-spacing:.12em;min-height:44px}
+.hack .hkeys{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:8px}
+.hack .hkeys .btn{padding:10px 0;font-size:18px}
+.dice-res{font:700 16px var(--font);padding:10px 12px;border-radius:8px;background:rgba(255,255,255,.06);margin-bottom:6px}.dice-res .dice{font-size:30px;vertical-align:middle;margin-right:6px}

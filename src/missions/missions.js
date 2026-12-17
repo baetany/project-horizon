@@ -8,6 +8,7 @@ import { MODEL_BY_ID } from '../vehicles/models.js';
 import { clamp, rng, wrapAngle } from '../utils/math.js';
 import { esc, fmtT } from '../ui/ui.js';
 import { bus, log } from '../core/log.js';
+import { installContracts } from './contracts.js';
 
 // ---------------------------------------------------------------- 3D beacons
 class Beacons {
@@ -653,3 +654,4 @@ export class MissionSystem {
     m.cleanup = () => { for (const r of racers) g.vehicles.remove(r.v); };
   }
 }
+installContracts(MissionSystem);

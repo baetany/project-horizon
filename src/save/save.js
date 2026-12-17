@@ -3,6 +3,7 @@
 // available (private mode, blocked) saves are kept in memory for the session.
 import { freshState } from '../gameplay/progress.js';
 import { SPAWN } from '../world/layout.js';
+import { endChute } from '../player/chute.js';
 import { MODEL_BY_ID } from '../vehicles/models.js';
 import { log, bus } from '../core/log.js';
 
@@ -51,7 +52,7 @@ export class SaveSystem {
     g.progress.syncCar(v);
     s.pos = { x: v ? v.x : p.x, z: v ? v.z : p.z, yaw: v ? v.yaw : p.yaw, inCar: v && v.ownedUid ? v.ownedUid : null };
     // saved mid-flight: come back beside the helipad, not under the helicopter (could be inside a building)
-    if (p.aircraft && g.aircraft) { const pad = g.aircraft.pad; s.pos = { x: pad.x, z: pad.z + 12, yaw: Math.PI, inCar: null }; }
+    if ((p.aircraft || p.chute) && g.aircraft) { const pad = g.aircraft.pad; s.pos = { x: pad.x, z: pad.z + 12, yaw: Math.PI, inCar: null }; }
     return { v: VERSION, t: Date.now(), state: s, env: { hour: g.env.hour, weather: g.env.weather }, missions: g.missions?.saveData() || null };
   }
 
@@ -128,7 +129,11 @@ export class SaveSystem {
     for (const v of g.vehicles.list.slice()) if (v.ownedUid) g.vehicles.remove(v);
     if (g.player.vehicle) { g.player.vehicle = null; g.camRig.setMode('foot'); }
     if (g.player.aircraft) { g.player.aircraft = null; g.camRig.setMode('foot'); }
+    if (g.player.chute) endChute(g.player);
     if (g.aircraft && !g.aircraft.h.wreck) g.aircraft.reset();
+    g.heists?.reset();
+    g.explosives?.clear();
+    if (g.underworld) { for (const f of g.underworld.fighters.slice()) if (f.tag !== 'crew') g.underworld.remove(f); g.underworld.onRespawn(); g.underworld.war = null; }
     g.places?.applyOutfit();
     const pos = s.pos;
     const garage = g.city.pois.garage;

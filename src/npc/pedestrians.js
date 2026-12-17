@@ -337,6 +337,12 @@ export class PedestrianSystem {
         }
       }
     }
+    if (p.mode === 'held') {
+      // held up at gunpoint: hands up, frozen, then runs once the gun is lowered
+      p.t += dt; speed = 0; tx = p.x; tz = p.z;
+      h.state = 'surrender';
+      if (p.t > 0) { p.mode = 'flee'; p.prevMode = 'ring'; p.t = -6; const a = Math.random() * Math.PI * 2; p.tx = p.x + Math.cos(a) * 30; p.tz = p.z + Math.sin(a) * 30; h.state = 'run'; }
+    }
     if (p.mode === 'flee') {
       p.t += dt; speed = 4.2;
       if (p.t > 1.4) { p.mode = p.prevMode || 'ring'; if (p.mode === 'ring') this.setRingTarget(p); }
@@ -399,7 +405,7 @@ export class PedestrianSystem {
     h.speed = sp;
     if (sp > 0.25) h.yaw = dampAngle(h.yaw, Math.atan2(p.vx, p.vz), 8, dt);
     else if (p.mode === 'wait' && p.cross) h.yaw = dampAngle(h.yaw, Math.atan2(p.cross.x - p.x, p.cross.z - p.z), 4, dt);
-    if (p.mode !== 'idle' && p.mode !== 'talk') h.state = sp > 3.2 ? 'run' : sp > 0.2 ? 'walk' : (p.mode === 'wait' ? (h.state === 'phone' ? 'phone' : 'idle') : h.state);
+    if (p.mode !== 'idle' && p.mode !== 'talk' && p.mode !== 'held') h.state = sp > 3.2 ? 'run' : sp > 0.2 ? 'walk' : (p.mode === 'wait' ? (h.state === 'phone' ? 'phone' : 'idle') : h.state);
     advanceGait(h, dt);
     // arrival
     if (d < 0.6) {

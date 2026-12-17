@@ -610,7 +610,7 @@ export class StorySystem {
     this.updateRetry(dt);
     // next chapter marker
     const S = this.S;
-    if (!g.missions.cur && S.ch < CHAPTERS.length && !g.ui.panelOpen && !g.player.aircraft) {
+    if (!g.missions.cur && S.ch < CHAPTERS.length && !g.ui.panelOpen && !g.player.aircraft && !g.player.chute) {
       const st = this.startOf(S.ch);
       const f = g.player.vehicle || g.player;
       const d = Math.hypot(f.x - st.x, f.z - st.z);

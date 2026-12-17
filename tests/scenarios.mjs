@@ -248,6 +248,10 @@ export default {
   async nanfind(page, out, res) { await (await import('./debug/nanfind.mjs')).default(page, out, res); },
   async stunt(page, out, res) { await (await import('./debug/stunt.mjs')).default(page, out, res); },
   async bike(page, out, res) { await (await import('./debug/bike.mjs')).default(page, out, res); },
+  async chute(page, out, res) { await (await import('./debug/chute.mjs')).default(page, out, res); },
+  async extras(page, out, res) { await (await import('./debug/extras.mjs')).default(page, out, res); },
+  async heists(page, out, res) { await (await import('./debug/heists.mjs')).default(page, out, res); },
+  async gangs(page, out, res) { await (await import('./debug/gangs.mjs')).default(page, out, res); },
   async heli(page, out, res) { await (await import('./debug/heli.mjs')).default(page, out, res); },
   async race(page, out, res) { await (await import('./debug/race.mjs')).default(page, out, res); },
   // Realistic people: wait for the skinned bodies, then photograph a busy sidewalk and the beach.

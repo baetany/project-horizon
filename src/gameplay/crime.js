@@ -9,11 +9,12 @@ import { bus } from '../core/log.js';
 import { glowTexture, U } from '../core/materials.js';
 import { WEAPONS, WEAPON_ORDER, isGun } from './weapons.js';
 import { GRID_X, GRID_Z } from '../world/layout.js';
+import { endChute } from '../player/chute.js';
 
 const $ = (id) => document.getElementById(id);
 const STAR_PTS = [0, 1, 4, 9, 16, 26];
-const CRIME_PTS = { shots: 1, assault: 1, carjack: 1, hitPed: 1, shootPed: 3, pedDown: 4, copAssault: 3, copDown: 6, robbery: 5, stealCop: 4, explode: 2, copShot: 3 };
-const CRIME_TXT = { shots: '총격 신고', assault: '폭행 신고', carjack: '차량 탈취 신고', hitPed: '뺑소니 신고', shootPed: '총격 사건', pedDown: '총격 사건', copAssault: '경찰관 폭행', copDown: '경찰관 공격', robbery: '강도 사건', stealCop: '경찰차 탈취', explode: '폭발 사고', copShot: '경찰 향해 발포' };
+const CRIME_PTS = { shots: 1, assault: 1, carjack: 1, hitPed: 1, shootPed: 3, pedDown: 4, copAssault: 3, copDown: 6, robbery: 5, stealCop: 4, explode: 2, copShot: 3, threat: 1, theft: 1, speeding: 1, reckless: 1, heist: 9, armored: 6, guardDown: 3, copHeli: 8, contract: 4, smuggle: 4 };
+const CRIME_TXT = { shots: '총격 신고', assault: '폭행 신고', carjack: '차량 탈취 신고', hitPed: '뺑소니 신고', shootPed: '총격 사건', pedDown: '총격 사건', copAssault: '경찰관 폭행', copDown: '경찰관 공격', robbery: '강도 사건', stealCop: '경찰차 탈취', explode: '폭발 사고', copShot: '경찰 향해 발포', threat: '무장 강도 신고', theft: '차량 털이 신고', speeding: '과속', reckless: '난폭 운전', heist: '무장 강도 사건', armored: '현금 수송차 습격', guardDown: '경비원 공격', copHeli: '경찰 헬기 공격', contract: '살인 사건', smuggle: '밀수 제보' };
 const COP_LINES = ['경찰이다! 멈춰!', '손 들어!', '거기 서!', '무기 내려놔!', '지원 요청한다!', '용의자 발견!'];
 const PED_FIGHT = ['한번 해보자는 거야?', '너 지금 뭐 하는 거야!', '덤벼!', '참는 것도 한계가 있지!'];
 const PED_SCREAM = ['꺄악!', '도망쳐!', '총이야!', '살려줘요!', '경찰 불러요!'];
@@ -29,7 +30,7 @@ const SITES = [
 
 const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _o = new THREE.Vector3(), _d2 = new THREE.Vector3(), _m = new THREE.Vector3();
 
-function signTexture(text, sub, bg, fg) {
+export function signTexture(text, sub, bg, fg) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128;
   const x = c.getContext('2d');
   x.fillStyle = bg; x.fillRect(0, 0, 512, 128);
@@ -226,11 +227,11 @@ export class CrimeSystem {
     $('vFo').style.width = ((c.focus ?? 1) * 100).toFixed(1) + '%';
     this.elVitals.classList.toggle('low', c.health < 0.3);
     const w = this.weapon, wd = WEAPONS[w];
-    const showW = w !== 'fist' || this.aiming;
+    const showW = w !== 'fist' || this.aiming || c.bombs > 0;
     this.elWeapon.hidden = !showW || !!g.player.vehicle;
     if (!this.elWeapon.hidden) {
       $('wName').textContent = wd.ko;
-      $('wAmmo').textContent = wd.mag ? `${this.mag[w] || 0} / ${c.ammo[w] || 0}` + (this.reloadT > 0 ? '  재장전' : '') : '';
+      $('wAmmo').textContent = (wd.mag ? `${this.mag[w] || 0} / ${c.ammo[w] || 0}` + (this.reloadT > 0 ? '  재장전' : '') : '') + (c.bombs ? `  ·  폭탄 ${c.bombs}` : '');
     }
     this.elCross.hidden = !(this.aiming || this.driveBy);
     this.hurtT = Math.max(0, this.hurtT - dt);
@@ -316,9 +317,16 @@ export class CrimeSystem {
   openStore(s) {
     const g = this.game;
     const items = [['water', '생수', 3, 0.12], ['soda', '에너지 음료', 6, 0.22], ['sandwich', '샌드위치', 12, 0.4], ['meal', '도시락', 20, 0.65], ['kit', '구급 상자', 60, 1]];
-    g.ui.openPanel(s.label, `<p class="lead">체력: ${Math.round(this.S.health * 100)}%</p><div class="list">${items.map(([id, n, p, h]) => `<div class="mrow"><div><b>${n}</b><div class="meta">체력 +${Math.round(h * 100)}%</div></div><button class="btn" data-buy="${id}">$${p}</button></div>`).join('')}</div>`);
+    g.ui.openPanel(s.label, `<p class="lead">체력: ${Math.round(this.S.health * 100)}%</p><div class="list">${items.map(([id, n, p, h]) => `<div class="mrow"><div><b>${n}</b><div class="meta">체력 +${Math.round(h * 100)}%</div></div><div class="row"><button class="btn" data-buy="${id}">$${p}</button><button class="btn alt" data-steal="${id}">몰래 챙기기</button></div></div>`).join('')}</div><p class="meta">몰래 챙기다 점원에게 걸리면 신고당해요.</p>`);
     $('panelBody').onclick = (e) => {
-      const t = e.target.closest('button'); if (!t || !t.dataset.buy) return;
+      const t = e.target.closest('button'); if (!t) return;
+      if (t.dataset.steal) {
+        const it = items.find((x) => x[0] === t.dataset.steal);
+        if (this.R() < 0.62) { this.S.health = Math.min(1, this.S.health + it[3]); g.ui.toast(`${it[1]}을(를) 몰래 챙겼어요`, 'good'); this.openStore(s); }
+        else { g.ui.closePanel(); g.ui.subtitle('점원: 거기 서! 계산 안 했잖아! 경찰 부를 거야!', 2.5); this.report('theft', s.x, s.z, 3); }
+        return;
+      }
+      if (!t.dataset.buy) return;
       const it = items.find((x) => x[0] === t.dataset.buy);
       if (!g.progress.spend(it[2], it[1])) return;
       this.S.health = Math.min(1, this.S.health + it[3]);
@@ -335,13 +343,15 @@ export class CrimeSystem {
       const ammo = own && w.mag ? `<button class="btn alt" data-a="${id}">탄약 ${w.ammoPack}발 $${w.ammoPrice}</button>` : '';
       return `<div class="mrow"><div><b>${w.ko}</b><div class="meta">${own ? (w.mag ? `보유 · 탄약 ${this.totalAmmo(id)}` : '보유') : w.melee ? '근접 무기' : `탄창 ${w.mag}발`}</div></div><div class="row">${buy}${ammo}</div></div>`;
     }).join('');
-    const armor = `<div class="mrow"><div><b>방탄복</b><div class="meta">현재 ${Math.round(c.armor * 100)}%</div></div><button class="btn" data-armor="1">$500</button></div>`;
+    const armor = `<div class="mrow"><div><b>방탄복</b><div class="meta">현재 ${Math.round(c.armor * 100)}%</div></div><button class="btn" data-armor="1">$500</button></div>`
+      + `<div class="mrow"><div><b>점착 폭탄</b><div class="meta">보유 ${c.bombs || 0} / 10 · N 던지기, N 한 번 더 터뜨리기</div></div><button class="btn" data-bomb="1">$250</button></div>`;
     g.ui.openPanel(s.label, `<p class="lead">신분증 확인 완료. 사격장 이용은 무료예요. 1~6 숫자키, Tab 무기 선택, 우클릭 또는 C 조준, 좌클릭 또는 X 발사, R 재장전.</p><div class="list">${rows}${armor}</div>`);
     $('panelBody').onclick = (e) => {
       const t = e.target.closest('button'); if (!t) return;
       const d = t.dataset;
       if (d.w) { const w = WEAPONS[d.w]; if (!g.progress.spend(w.price, w.ko)) return; this.give(d.w, w.mag ? w.mag * 2 : 0); c.cur = d.w; g.audio?.sfx('coin'); }
       if (d.a) { const w = WEAPONS[d.a]; if (!g.progress.spend(w.ammoPrice, '탄약')) return; c.ammo[d.a] = (c.ammo[d.a] || 0) + w.ammoPack; this.autoReload(d.a); }
+      if (d.bomb) { if ((c.bombs || 0) >= 10) { g.ui.toast('더 들 수 없어요', 'info'); return; } if (!g.progress.spend(250, '점착 폭탄')) return; g.explosives?.give(1); }
       if (d.armor) { if (c.armor >= 0.99) { g.ui.toast('방탄복이 이미 새것이에요', 'info'); return; } if (!g.progress.spend(500, '방탄복')) return; c.armor = 1; }
       this.openGunShop(s);
     };
@@ -391,7 +401,7 @@ export class CrimeSystem {
       else {
         let witnesses = 0;
         g.npc.near(x, z, 35, () => witnesses++);
-        const pChance = { shots: 0.85, assault: 0.4, carjack: 0.45, hitPed: 0.55, shootPed: 1, pedDown: 1, explode: 0.9 }[kind] ?? 1;
+        const pChance = { shots: 0.85, assault: 0.4, carjack: 0.45, hitPed: 0.55, shootPed: 1, pedDown: 1, explode: 0.9, threat: 0.6, theft: 0.5 }[kind] ?? 1;
         if (!witnesses && kind !== 'shootPed' && kind !== 'pedDown' && kind !== 'explode') return;
         if (this.R() > pChance) return;
         delay = 3 + this.R() * 5;
@@ -419,6 +429,7 @@ export class CrimeSystem {
     this.level = 0; this.points = 0; this.reportQ.length = 0;
     for (const u of this.units) u.leave = true;
     if (this.heli) this.heli.leave = true;
+    if (this.game.underworld) for (const f of this.game.underworld.fighters) if (f.team === 'soldier') { f.alerted = false; f.tag = 'leaving'; }
   }
   focus() { const p = this.game.player; return p.vehicle || p; }
 
@@ -449,7 +460,7 @@ export class CrimeSystem {
     return u;
   }
 
-  spawnUnit() {
+  spawnUnit(army = false) {
     const g = this.game, f = this.focus(), R = this.R;
     // only lanes that pass through the spawn ring around the player
     const first = !this.units.some((q) => !q.leave);
@@ -476,9 +487,11 @@ export class CrimeSystem {
       if (k < 25 && (pt.x - cam.x) * fx + (pt.z - cam.z) * fz > 0 && d < 200) continue;
       // lanes that already head towards the player save a U-turn
       if (k < 32 && (f.x - pt.x) * pt.dx + (f.z - pt.z) * pt.dz < 0) continue;
-      const v = g.vehicles.spawn('police', { x: pt.x, z: pt.z, yaw: Math.atan2(pt.dx, pt.dz), kind: 'ai', color: '#f3f4f6' });
+      const v = g.vehicles.spawn(army ? 'army' : 'police', { x: pt.x, z: pt.z, yaw: Math.atan2(pt.dx, pt.dz), kind: 'ai', color: army ? '#4d5a2c' : '#f3f4f6' });
       v.vx = pt.dx * 12; v.vz = pt.dz * 12;
-      return this.makeUnit(v);
+      const u = this.makeUnit(v);
+      if (army) { u.army = true; v.military = true; g.ui.toast('군대가 출동했어요!', 'warn'); }
+      return u;
     }
     return null;
   }
@@ -521,7 +534,7 @@ export class CrimeSystem {
       const d = Math.hypot(c.x - f.x, c.z - f.z);
       if (d < 12 || (d < 55 && this.los(c.x, c.h.y + 1.6, c.z))) { seen = true; break; }
     }
-    if (!seen && this.heli && !this.heli.leave) {
+    if (!seen && this.heli && !this.heli.leave && !this.heli.down) {
       const d = Math.hypot(this.heli.x - f.x, this.heli.z - f.z);
       if (d < 70 && (this.heli.light > 0.5 || U.uNight.value < 0.5)) seen = true;
     }
@@ -533,7 +546,7 @@ export class CrimeSystem {
       let searching = false;
       for (const u of this.units) if (!u.leave && Math.hypot(u.v.x - lk.x, u.v.z - lk.z) < 110) { searching = true; break; }
       if (!searching) for (const c of this.cops) if (!c.down && Math.hypot(c.x - lk.x, c.z - lk.z) < 80) { searching = true; break; }
-      if (this.heli && !this.heli.leave) searching = true;
+      if (this.heli && !this.heli.leave && !this.heli.down) searching = true;
       this.heat += dt * (searching ? 1 : 0.2);
       const need = 10 + this.level * 5;
       if (this.heat > need) { this.clearWanted(); return; }
@@ -543,8 +556,11 @@ export class CrimeSystem {
     const active = this.units.filter((u) => !u.leave).length;
     this.spawnT = (this.spawnT || 0) - dt;
     if (active < want && this.spawnT <= 0) { this.spawnT = 2.5; this.spawnUnit(); }
-    // helicopter from 3 stars
-    if (this.level >= 3 && !this.heli) this.spawnHeli();
+    // army trucks at five stars
+    this.armyT = (this.armyT || 0) - dt;
+    if (this.level >= 5 && this.armyT <= 0 && this.units.filter((u) => u.army && !u.leave).length < 2) { this.armyT = 25; this.spawnUnit(true); }
+    // helicopter from 3 stars (another one comes a while after one is shot down)
+    if (this.level >= 3 && !this.heli && !(this.heliCool > g.time)) this.spawnHeli();
   }
 
   // ------------------------------------------------------------------ police driving
@@ -552,7 +568,7 @@ export class CrimeSystem {
     const g = this.game, v = u.v, f = this.focus(), R = this.R;
     const c = v.ctrl;
     if (v.removed) { this.units.splice(this.units.indexOf(u), 1); return; }
-    v.signOn = !u.leave; v.lights = U.uNight.value > 0.3;
+    v.signOn = !u.leave && !u.army; v.lights = U.uNight.value > 0.3;
     // siren on, foot deploy, leave
     let tx = this.seen ? f.x : this.lastKnown.x, tz = this.seen ? f.z : this.lastKnown.z;
     if (u.leave) {
@@ -677,6 +693,18 @@ export class CrimeSystem {
     const g = this.game, v = u.v;
     const n = this.level >= 2 ? 2 : 1;
     const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
+    if (u.army) {
+      if (u.deployed) return;
+      u.deployed = true;
+      for (let i = 0; i < 4; i++) {
+        const side = i % 2 ? 1 : -1, back = -2 - (i >> 1) * 1.4;
+        const x = v.x + fz * side * 1.7 + fx * back, z = v.z - fx * side * 1.7 + fz * back;
+        g.underworld?.spawn({ team: 'soldier', x, z, yaw: v.yaw, avatar: 'm_police', shirt: '#4d5a2c', weapon: 'rifle', acc: 0.3, hp: 1.6, loot: 50, alerted: true, group: 'army', tag: 'army', leash: 120, keep: 14 });
+      }
+      g.ui.subtitle('군인: 목표 확인, 사격 개시!', 2);
+      g.audio?.sfx('door', { x: v.x, z: v.z });
+      return;
+    }
     for (let i = 0; i < n; i++) {
       const side = i === 0 ? 1 : -1;
       const x = v.x + fz * side * 1.4 + fx * 0.3, z = v.z - fx * side * 1.4 + fz * 0.3;
@@ -795,13 +823,31 @@ export class CrimeSystem {
     if (!this.heliMesh) this.buildHeli();
     const f = this.focus();
     const a = this.R() * Math.PI * 2;
-    this.heli = { x: f.x + Math.cos(a) * 350, z: f.z + Math.sin(a) * 350, y: 90, vx: 0, vz: 0, yaw: 0, light: 0, shootT: 3, leave: false, orbit: a };
+    this.heli = { x: f.x + Math.cos(a) * 350, z: f.z + Math.sin(a) * 350, y: 90, vx: 0, vy: 0, vz: 0, yaw: 0, light: 0, shootT: 3, leave: false, orbit: a, hp: 2.6, down: false };
+    this.heliMesh.rotation.set(0, 0, 0);
     this.heliMesh.visible = true;
     this.game.ui.toast('경찰 헬기가 접근하고 있어요', 'warn');
   }
   updateHeli(dt) {
     const H = this.heli; if (!H) return;
     const g = this.game, f = this.focus();
+    if (H.down) {
+      // shot down: spins, trails smoke and falls
+      const m = this.heliMesh, ground = g.ground.at(H.x, H.z, 999);
+      H.vy -= 9.8 * dt; H.y += H.vy * dt; H.x += H.vx * dt; H.z += H.vz * dt;
+      H.yaw += dt * 4.5;
+      m.position.set(H.x, H.y, H.z); m.rotation.set(0.35, H.yaw, Math.sin(g.time * 3) * 0.3, 'YXZ');
+      this.rotor.rotation.y += dt * 14; this.rotor2.rotation.y = this.rotor.rotation.y;
+      this.heliSpot.intensity = 0;
+      H.smokeT = (H.smokeT || 0) - dt;
+      if (H.smokeT <= 0) { H.smokeT = 0.06; this.spark(H.x, H.y + 0.5, H.z, 0x262626, 2.2, 2.5, 3, false); this.spark(H.x, H.y, H.z, 0xff7a20, 0.9, 0.25, 0); }
+      if (H.y < ground + 1.2) {
+        this.explode(H.x, ground, H.z);
+        this.heli = null; m.visible = false;
+      }
+      return;
+    }
+    if (H.hp < 1.2) { H.smokeT = (H.smokeT || 0) - dt; if (H.smokeT <= 0) { H.smokeT = 0.12; this.spark(H.x, H.y + 0.6, H.z - 0.5, 0x333333, 1.6, 1.8, 3, false); } }
     const night = U.uNight.value;
     let tx, tz;
     if (H.leave) { tx = H.x + Math.cos(H.orbit) * 500; tz = H.z + Math.sin(H.orbit) * 500; }
@@ -924,6 +970,7 @@ export class CrimeSystem {
     g.camRig.yaw += (R() - 0.5) * w.recoil * 0.3;
     if (anyHit) { const m = $('hitMark'); m.classList.remove('on'); void m.offsetWidth; m.classList.add('on'); }
     // gunshots are loud: people panic and someone calls it in
+    bus.emit('playerFire', { x: p.x, z: p.z, wid });
     this.panic(p.x, p.z, 55);
     this.report('shots', p.x, p.z);
   }
@@ -955,7 +1002,13 @@ export class CrimeSystem {
     for (const p of g.npc.peds) if (Math.abs(p.x - ox) < range && Math.abs(p.z - oz) < range) humanTest(p.x, p.h.y, p.z, p.h.state === 'down', p, 'ped');
     for (const p of g.npc.statics) if (Math.abs(p.x - ox) < range && Math.abs(p.z - oz) < range) humanTest(p.x, p.h.y, p.z, p.h.state === 'down' || p.h.state === 'lie', p, 'static');
     for (const c of this.cops) humanTest(c.x, c.h.y, c.z, c.down, c, 'cop');
+    if (g.underworld) for (const f of g.underworld.fighters) if (Math.abs(f.x - ox) < range && Math.abs(f.z - oz) < range) humanTest(f.x, f.h.y, f.z, f.down, f, 'fighter');
     g.mp?.remotes?.forEach((r) => { if (!r.inCar && r.human) humanTest(r.human.x, r.human.y, r.human.z, false, r, 'remote', { remoteId: r.id }); });
+    const H = this.heli;
+    if (H && !H.down) {
+      const t = (H.x - ox) * dx + (H.y - oy) * dy + (H.z - oz) * dz;
+      if (t > t0 && t < best.t) { const px = ox + dx * t - H.x, py = oy + dy * t - H.y, pz = oz + dz * t - H.z; if (px * px + py * py + pz * pz < 2.6 * 2.6) best = { t, kind: 'heli', target: H }; }
+    }
     for (const v of g.vehicles.list) {
       if (v === g.player.vehicle || v.removed) continue;
       if (Math.abs(v.x - ox) > range || Math.abs(v.z - oz) > range) continue;
@@ -989,6 +1042,20 @@ export class CrimeSystem {
       this.damageCar(tg, dm * 0.22);
       if (tg.police) this.raise('copShot', 2);
       if (tg.kind === 'traffic' && this.R() < 0.4) { g.vehicles.knock(tg, g); }
+    } else if (k === 'heli') {
+      this.spark(hit.x, hit.y, hit.z, 0xfff0c0, 0.5, 0.08);
+      if (!tg.hitOnce) { tg.hitOnce = true; this.raise('copHeli', 4); }
+      tg.hp -= dm;
+      if (tg.hp <= 0 && !tg.down) {
+        tg.down = true; tg.vy = 2;
+        this.heliCool = g.time + 50;
+        g.ui.toast('경찰 헬기를 격추했어요!', 'warn');
+        g.progress.addXp?.(40);
+        g.audio?.sfx('crash', { x: tg.x, z: tg.z });
+      }
+    } else if (k === 'fighter') {
+      this.spark(hit.x, hit.y, hit.z, 0x7a0a0a, 0.35, 0.25, 0, false);
+      if (!tg.down) { g.underworld.hit(tg, dm, Math.atan2(dir.x, dir.z), true); this.report(tg.down ? 'pedDown' : 'shootPed', tg.x, tg.z, 2 + this.R() * 3); }
     } else if (k === 'remote') {
       this.spark(hit.x, hit.y, hit.z, 0x7a0a0a, 0.35, 0.25, 0, false);
     }
@@ -1055,6 +1122,7 @@ export class CrimeSystem {
     }
     g.npc.near(x, z, 9, (q) => this.hurtPed(q, 1.2 * (1 - Math.hypot(q.x - x, q.z - z) / 10), Math.atan2(q.x - x, q.z - z)));
     for (const c of this.cops) if (!c.down && Math.hypot(c.x - x, c.z - z) < 8) this.knockDown(c, Math.atan2(c.x - x, c.z - z), true);
+    if (g.underworld) for (const f of g.underworld.fighters.slice()) { const d = Math.hypot(f.x - x, f.z - z); if (!f.down && d < 9) g.underworld.hit(f, 1.6 * (1 - d / 10), Math.atan2(f.x - x, f.z - z), !srcVehicle || srcVehicle === p.vehicle || srcVehicle.kind === 'player'); }
     for (const v of g.vehicles.list) {
       if (v === srcVehicle || v.removed) continue;
       const d = Math.hypot(v.x - x, v.z - z);
@@ -1157,7 +1225,7 @@ export class CrimeSystem {
     v.vx = v.vz = 0; v.speed = 0;
     p.place(x, z, Math.atan2(-lx, -lz));
     g.audio?.sfx('door');
-    if (isCop) { const u = this.units.find((q) => q.v === v); if (u) this.units.splice(this.units.indexOf(u), 1); v.police = false; v.signOn = false; this.raise('stealCop', 2); }
+    if (isCop) { const u = this.units.find((q) => q.v === v); if (u) this.units.splice(this.units.indexOf(u), 1); v.police = false; v.signOn = false; this.raise('stealCop', 2); if (v.military) g.ui.toast('군용 트럭을 탈취했어요', 'warn'); }
     else this.report('carjack', v.x, v.z);
     return true;
   }
@@ -1175,10 +1243,17 @@ export class CrimeSystem {
     const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
     const test = (x, z) => { const dx = x - p.x, dz = z - p.z, ah = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx); return ah > -0.2 && ah < w.range && lat < 0.9; };
     let hitAny = false;
+    bus.emit('playerMelee', { test });
     for (const q of [...g.npc.peds, ...g.npc.statics]) {
       if (!test(q.x, q.z) || q.injured) continue;
       this.hurtPed(q, w.dmg, p.yaw, q.mode === 'static', true);
       this.report('assault', q.x, q.z);
+      hitAny = true; break;
+    }
+    if (!hitAny && g.underworld) for (const f of g.underworld.fighters) {
+      if (f.down || !test(f.x, f.z)) continue;
+      g.underworld.hit(f, w.dmg, p.yaw, true);
+      this.report('assault', f.x, f.z);
       hitAny = true; break;
     }
     if (!hitAny) for (const c of this.cops) {
@@ -1216,6 +1291,7 @@ export class CrimeSystem {
       this.elEnd.hidden = true;
       const p = g.player, c = this.S;
       if (p.aircraft) g.aircraft.exit(true);
+      if (p.chute) endChute(p);
       if (p.vehicle) { const v = p.vehicle; g.vehicles.exit(); if (p.vehicle) { p.vehicle = null; v.driver = null; v.kind = 'crashed'; } g.camRig.setMode('foot'); }
       const f = this.focus();
       const site = this.nearestSite(kind === 'busted' ? 'police' : 'hospital', f.x, f.z);
@@ -1307,7 +1383,7 @@ export class CrimeSystem {
     if (!this.wheel.open) g.timeScale = this.focusOn ? 0.45 : 1;
     document.body.classList.toggle('focus-on', this.focusOn);
     // aim / fire on foot
-    const onFoot = !p.vehicle && !p.passengerOf && !p.aircraft && !p.inWater;
+    const onFoot = !p.vehicle && !p.passengerOf && !p.aircraft && !p.chute && !p.inWater;
     this.aiming = onFoot && !busy && !this.wheel.open && input.isDown('aim') && (isGun(wid) || wid === 'fist' || wid === 'bat');
     g.camRig.aiming = this.aiming && isGun(wid);
     p.lockYaw = this.aiming ? g.camRig.yaw : null;
@@ -1376,7 +1452,7 @@ export class CrimeSystem {
 
   updateBusted(dt) {
     const g = this.game, p = g.player, f = this.focus();
-    if (this.level === 0 || (p.aircraft && !p.aircraft.landed)) { this.bustT = 0; return; }
+    if (this.level === 0 || (p.aircraft && !p.aircraft.landed) || p.chute) { this.bustT = 0; return; }
     let close = false;
     const mv = p.vehicle ? p.vehicle.speed : Math.hypot(p.vx, p.vz);
     for (const c of this.cops) {

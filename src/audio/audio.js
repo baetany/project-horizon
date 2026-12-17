@@ -133,8 +133,13 @@ export class Audio {
         case 'shift': this.burst(0.06, 900, 0.08 * vol); break;
         case 'door': this.burst(0.12, 300, 0.35 * vol); this.tone(90, 0.1, 'sine', 0.3 * vol); break;
         case 'jump': this.burst(0.08, 600, 0.12 * vol); break;
+        case 'chute': this.burst(0.25, 1400, 0.45 * vol, 'bandpass'); this.burst(0.7, 260, 0.5 * vol, 'lowpass', 0.08); break;
         case 'land': this.burst(0.15, 200, 0.4 * vol); this.tone(60, 0.2, 'sine', 0.4 * vol); break;
         case 'bump': this.burst(0.12, 400, 0.3 * vol); break;
+        case 'glass': this.burst(0.05, 5200, 0.55 * vol, 'highpass'); for (let i = 0; i < 6; i++) this.tone(2400 + Math.random() * 3600, 0.05 + Math.random() * 0.08, 'triangle', 0.05 * vol, 0.02 + i * 0.035); this.burst(0.35, 3800, 0.18 * vol, 'highpass', 0.05); break;
+        case 'alarm': this.tone(1100, 0.3, 'square', 0.07 * vol); this.tone(850, 0.3, 'square', 0.07 * vol, 0.3); break;
+        case 'drill': for (let i = 0; i < 8; i++) this.burst(0.06, 1400 + (i % 2) * 300, 0.18 * vol, 'bandpass', i * 0.06); break;
+        case 'cash': this.burst(0.06, 3200, 0.2 * vol, 'bandpass'); this.burst(0.06, 2800, 0.2 * vol, 'bandpass', 0.07); this.tone(1319, 0.1, 'triangle', 0.08 * vol, 0.12); break;
         case 'crash': this.burst(0.35, 1800, 0.55 * vol, 'lowpass'); this.burst(0.5, 180, 0.7 * vol); this.tone(55, 0.35, 'sine', 0.6 * vol); break;
         case 'horn': { const c = this.ctx, t = c.currentTime; for (const f of [415, 523]) { const osc = c.createOscillator(), g = c.createGain(); osc.type = 'square'; osc.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06 * vol, t + 0.02); g.gain.setValueAtTime(0.06 * vol, t + 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45); osc.connect(g).connect(this.sfxBus); osc.start(t); osc.stop(t + 0.5); } break; }
         case 'shutter': this.burst(0.05, 4000, 0.3, 'highpass'); this.burst(0.08, 2500, 0.2, 'highpass', 0.08); break;

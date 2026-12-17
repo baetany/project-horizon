@@ -18,6 +18,7 @@ export const CONTROLS = [
   ['Q', '손 흔들기'], ['R', '라디오 채널 (차 안), 재장전 (걸을 때)'], ['Enter / T', '채팅'], ['Backspace', '차량 도로로 복귀'], ['ESC', '일시정지'],
   ['마우스 오른쪽 / C', '조준'], ['마우스 왼쪽 / X', '공격, 발사'], ['1 ~ 6', '무기 바로 고르기'], ['Tab (누르고 있기)', '무기 휠'], ['B', '집중 모드 (슬로 모션)'],
   ['차 안에서 마우스 오른쪽 + 왼쪽', '창밖으로 쏘기 (권총, SMG)'], ['F (멈춘 차 옆에서)', '차 빼앗기'],
+  ['N', '점착 폭탄 던지기, 한 번 더 누르면 터뜨리기'], ['총 들고 C (행인에게)', '위협해서 지갑 뺏기'], ['E (주차된 차 옆)', '창문 깨고 차 안 뒤지기'], ['G → 의뢰', '범죄 의뢰 (청부, 밀수, 습격, 해킹 등)'],
   ['헬기 (항구 헬기장에서 F)', 'W S 앞뒤, A D 방향, Space 상승, Shift 하강'],
 ];
 
@@ -337,7 +338,7 @@ export class UI {
     c.addEventListener('touchstart', (e) => { const t = e.touches[0]; tp = { x: t.clientX, y: t.clientY, vx: this.mapView.x, vz: this.mapView.z, moved: false }; }, { passive: true });
     c.addEventListener('touchmove', (e) => { if (!tp) return; const t = e.touches[0]; const dx = t.clientX - tp.x, dy = t.clientY - tp.y; if (Math.abs(dx) + Math.abs(dy) > 6) tp.moved = true; this.mapView.x = tp.vx - dx / this.mapView.scale; this.mapView.z = tp.vz - dy / this.mapView.scale; }, { passive: true });
     c.addEventListener('touchend', () => { if (tp && !tp.moved) { const r = c.getBoundingClientRect(); this.setWaypoint(this.mapView.x + (tp.x - r.left - r.width / 2) / this.mapView.scale, this.mapView.z + (tp.y - r.top - r.height / 2) / this.mapView.scale); } tp = null; });
-    const leg = Object.entries(POI_ICONS).map(([k, v]) => `<span><i style="background:${v.c}"></i>${{ home: '집', garage: '차고', dealer: '자동차 매장', mod: '튜닝샵', cafe: '카페', tour: '관광', photo: '사진', race: '레이스', clothes: '옷가게', taxi: '택시', gallery: '갤러리', police: '경찰서', hospital: '병원', gun: '총포상', store: '편의점', heli: '헬기장' }[k]}</span>`).join('');
+    const leg = Object.entries(POI_ICONS).map(([k, v]) => `<span><i style="background:${v.c}"></i>${{ home: '집', garage: '차고', dealer: '자동차 매장', mod: '튜닝샵', cafe: '카페', tour: '관광', photo: '사진', race: '레이스', clothes: '옷가게', taxi: '택시', gallery: '갤러리', police: '경찰서', hospital: '병원', gun: '총포상', store: '편의점', heli: '헬기장', gang_vipers: '바이퍼스 구역', gang_crowns: '레드 크라운 구역', jewel: '보석상', bank: '은행', dice: '뒷골목 도박장' }[k]}</span>`).join('');
     $('mapLegend').innerHTML = leg + '<span><i style="background:#ff4d6d"></i>목표</span><span><i style="background:#3fe0d0"></i>친구</span>';
   }
   openMap() {
@@ -412,6 +413,8 @@ export class UI {
       if (!big) [x, y] = this.clampMM(x, y, w, h);
       ctx.fillStyle = '#ff4d6d'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 7, y - 16); ctx.lineTo(x + 7, y - 16); ctx.closePath(); ctx.fill();
     }
+    g.underworld?.drawMap(ctx, P, big);
+    g.heists?.drawMap(ctx, P, big);
     g.crime?.drawMap(ctx, P, big);
     g.story?.drawMap(ctx, P, big);
     // friends

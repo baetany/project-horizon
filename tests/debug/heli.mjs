@@ -46,7 +46,8 @@ export default async function (page, out, res) {
   await wait(2500);
   await page.screenshot({ path: `${out}/heli-fly.png` });
   await page.keyboard.up('KeyA'); await page.keyboard.up('KeyW');
-  // try to get out in the air (should refuse)
+  // try to get out hovering low (too high to step out, too low to bail): should refuse
+  await ev(() => { const g = window.__game, h = g.aircraft.h; h.y = g.aircraft.groundAt(h.x, h.z, h.y) + 8; h.vy = 0; });
   await page.keyboard.press('KeyF'); await wait(600);
   res.refusedInAir = await ev(() => !!window.__game.player.aircraft);
   // move to open ground and descend

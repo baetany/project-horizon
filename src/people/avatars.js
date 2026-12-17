@@ -362,6 +362,9 @@ export class PeopleRenderer {
       case 'walk': case 'run': case 'idle': loco(); break;
       case 'jump': this.play(inst, 'run', 0, 0.15, 0.3); break;
       case 'swim': this.play(inst, 'jog', 0.55); pitch = 1.3; hipY = 0.08; break;
+      case 'skydive': this.play(inst, 'cheer', 0, 0.3, 0.45); pitch = 1.4; break; // belly down, arms out
+      case 'surrender': this.play(inst, 'cheer', 0, 0.25, 0.45); break; // hands up
+      case 'chute': this.play(inst, 'cheer', 0, 0.3, 0.45); roll = h.roll || 0; break; // hanging, hands on the toggles
       case 'lie': this.play(inst, 'idle', 0, 0.2, 0.1); pitch = -Math.PI / 2; hipY = 0.13; break;
       case 'fall': case 'down': {
         const k = st === 'down' ? 1 : Math.min(1, h.stateT / 0.45);

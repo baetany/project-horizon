@@ -69,7 +69,7 @@ export class VehicleManager {
     const p = this.game.player, px = p.x, pz = p.z;
     // despawn far parked cars
     for (const v of this.list.slice()) {
-      if (v.kind !== 'parked' || v.owned) continue;
+      if (v.kind !== 'parked' || v.owned || v.contract) continue;
       if (Math.hypot(v.x - px, v.z - pz) > 260) { if (v.spot) v.spot.used = null; this.remove(v); }
     }
     let count = this.list.filter((v) => v.kind === 'parked').length;

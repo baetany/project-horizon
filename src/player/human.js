@@ -138,7 +138,7 @@ export class CrowdRenderer {
   draw(h, t, detail = 1) {
     if (!h.visible) return;
     const st0 = h.state;
-    const st = st0 === 'lie' ? 'down' : st0 === 'talk' || st0 === 'listen' || st0 === 'cheer' || st0 === 'clap' || st0 === 'photo' || st0 === 'drink' || st0 === 'laugh' || st0 === 'shrug' ? 'idle' : st0 === 'sittable' || st0 === 'crouch' || st0 === 'ride' ? 'sit' : st0;
+    const st = st0 === 'lie' ? 'down' : st0 === 'talk' || st0 === 'listen' || st0 === 'cheer' || st0 === 'clap' || st0 === 'photo' || st0 === 'drink' || st0 === 'laugh' || st0 === 'shrug' ? 'idle' : st0 === 'sittable' || st0 === 'crouch' || st0 === 'ride' ? 'sit' : st0 === 'skydive' ? 'swim' : st0 === 'chute' || st0 === 'surrender' ? 'idle' : st0;
     const hs = h.height, bw = h.build;
     const sp = h.speed;
     const run = Math.min(1, Math.max(0, (sp - 2.2) / 3));

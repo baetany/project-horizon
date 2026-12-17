@@ -96,6 +96,13 @@ if (process.env.AIR) {
   res.bSeesHeli = await ev(B, () => { const g = window.__game; const r = [...g.mp.remotes.values()][0]; const m = r?.heli; const a = window.__game; return m ? { visible: m.visible, alt: Math.round(m.position.y - a.ground.at(m.position.x, m.position.z, 999)), human: r.human.visible, car: !!r.car } : null; });
   res.aHeli = await ev(A, () => { const h = window.__game.aircraft.h; return { alt: Math.round(h.y - window.__game.aircraft.groundAt(h.x, h.z, h.y)), kmh: Math.round(h.speed * 3.6) }; });
   await B.screenshot({ path: `${out}/B-heli.png` });
+  // A bails out with a parachute and opens it; B should see the canopy
+  await ev(A, () => { const h = window.__game.aircraft.h; h.y += 120; });
+  await A.keyboard.press('KeyF'); await simWait(A, 1);
+  await A.keyboard.press('Space'); await simWait(A, 2);
+  await simWait(B, 1.5);
+  res.aChute = await ev(A, () => { const p = window.__game.player; return p.chute ? { open: p.chute.open, state: p.human.state } : null; });
+  res.bSeesChute = await ev(B, () => { const r = [...window.__game.mp.remotes.values()][0]; return { canopy: !!r?.canopy?.visible, state: r?.human.state, heliPilotless: !!r?.heli?.visible }; });
 }
 // world host sync: host sets weather and time; guest follows
 const host = res.aSees.isGuest ? B : A, guest = host === A ? B : A;

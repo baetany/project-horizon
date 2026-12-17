@@ -15,6 +15,7 @@ export const POI_ICONS = {
   clothes: { c: '#f78fb3', t: 'S' }, taxi: { c: '#ffd60a', t: 'T' }, gallery: { c: '#9d8df1', t: 'A' },
   police: { c: '#3d6bff', t: 'P' }, hospital: { c: '#ff4d5e', t: '+' }, gun: { c: '#e8a33a', t: 'W' }, store: { c: '#2fbf71', t: '24' },
   heli: { c: '#7fd1ff', t: 'H' },
+  gang_vipers: { c: '#37b24d', t: 'V' }, gang_crowns: { c: '#e03131', t: 'C' }, jewel: { c: '#e6c35c', t: '◆' }, bank: { c: '#2f9e44', t: '$' }, dice: { c: '#9c36b5', t: '⚂' },
 };
 
 export class CityMap {

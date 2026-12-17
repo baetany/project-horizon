@@ -5,6 +5,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { N8AOPass } from 'n8ao';
 import { log, bus } from './log.js';
 import { Input } from './input.js';
@@ -26,8 +28,8 @@ const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeou
 
 export const QUALITY = [
   { name: '낮음', pixel: 0.75, shadows: false, bloom: false, draw: 1100, npc: 26, traffic: 18, props: 0.35, parked: 16, carDist: 320, people: 10, peopleDist: 40, peopleShadow: 0, ao: 0, grade: false },
-  { name: '보통', pixel: 1.0, shadows: true, bloom: false, draw: 1700, npc: 44, traffic: 30, props: 0.7, parked: 28, carDist: 450, people: 24, peopleDist: 65, peopleShadow: 25, ao: 1, grade: true },
-  { name: '높음', pixel: 1.5, shadows: true, bloom: true, draw: 2600, npc: 70, traffic: 46, props: 1.0, parked: 40, carDist: 600, people: 40, peopleDist: 95, peopleShadow: 45, ao: 2, grade: true },
+  { name: '보통', pixel: 1.0, shadows: true, bloom: false, draw: 1700, npc: 44, traffic: 30, props: 0.7, parked: 28, carDist: 450, people: 24, peopleDist: 65, peopleShadow: 25, ao: 1, grade: true, aa: 'fxaa' },
+  { name: '높음', pixel: 1.5, shadows: true, bloom: true, draw: 2600, npc: 70, traffic: 46, props: 1.0, parked: 40, carDist: 600, people: 40, peopleDist: 95, peopleShadow: 45, ao: 2, grade: true, aa: 'smaa' },
 ];
 
 // Final colour grade (after tone mapping): a touch more saturation and
@@ -78,7 +80,7 @@ export class Game {
     const s = this.settings;
     let renderer;
     try {
-      renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: s.quality > 0, powerPreference: 'high-performance', stencil: false });
+      renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
     } catch (e) {
       throw new Error('WebGL을 시작할 수 없습니다. 브라우저의 하드웨어 가속을 켜 주세요. (' + e.message + ')');
     }
@@ -159,7 +161,7 @@ export class Game {
         ao.configuration.aoRadius = 2.6;
         ao.configuration.distanceFalloff = 1.4;
         ao.configuration.intensity = 2.4;
-        ao.configuration.halfRes = true;
+        ao.configuration.halfRes = q.ao < 2; // full-res AO on high: no blocky halos along edges
         ao.configuration.gammaCorrection = false;
         ao.setQualityMode(q.ao > 1 ? 'Medium' : 'Performance');
         this.composer.addPass(ao);
@@ -172,6 +174,9 @@ export class Game {
       }
       this.composer.addPass(new OutputPass());
       if (q.grade) this.composer.addPass(new ShaderPass(GRADE));
+      // the AO path renders without MSAA, so smooth jagged edges and leaf cards at the end
+      if (q.aa === 'smaa') this.composer.addPass(new SMAAPass());
+      else if (q.aa === 'fxaa') this.composer.addPass(new FXAAPass());
       this.composer.setPixelRatio(r.getPixelRatio());
       this.composer.setSize(w, h);
     } catch (e) { log.warn('post-processing unavailable', e); this.composer = null; }
@@ -234,7 +239,7 @@ export class Game {
       this.fps = this._fpsN / this._fpsAcc; this._fpsT0 = nowMs; this._fpsN = 0;
       if (this.settings.adaptive !== false && this.started && !this.paused) {
         const old = this.renderScale;
-        if (this.fps < 28 && this.renderScale > 0.55) this.renderScale -= 0.1;
+        if (this.fps < 28 && this.renderScale > 0.65) this.renderScale -= 0.1;
         else if (this.fps > 55 && this.renderScale < 1) this.renderScale += 0.05;
         if (old !== this.renderScale) { this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, this.q.pixel) * this.renderScale); this.composer?.setPixelRatio(this.renderer.getPixelRatio()); }
       }

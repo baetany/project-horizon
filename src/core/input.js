@@ -10,7 +10,7 @@ const BIND = {
   view: ['KeyV'], lookBack: ['KeyC'], map: ['KeyM'], journal: ['KeyJ'], phone: ['KeyG'], photo: ['KeyP'],
   pause: ['Escape'], chat: ['Enter', 'KeyT'], radio: ['KeyR'], wave: ['KeyQ'], shot: ['KeyK'], reset: ['Backspace'],
   attack: ['Mouse0', 'KeyX'], aim: ['Mouse2', 'KeyC'], weapon: ['Tab'], focus: ['KeyB'], reload: ['KeyR'],
-  w1: ['Digit1'], w2: ['Digit2'], w3: ['Digit3'], w4: ['Digit4'], w5: ['Digit5'], w6: ['Digit6'],
+  bomb: ['KeyN'], w1: ['Digit1'], w2: ['Digit2'], w3: ['Digit3'], w4: ['Digit4'], w5: ['Digit5'], w6: ['Digit6'],
 };
 
 export class Input {

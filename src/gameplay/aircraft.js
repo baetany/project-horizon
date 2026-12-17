@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { HELIPADS, WORLD } from '../world/layout.js';
 import { clamp, damp, dampAngle } from '../utils/math.js';
 import { bus } from '../core/log.js';
+import { startChute } from '../player/chute.js';
 
 const G = 9.81;
 const TOP = 58;        // m/s forward (about 210 km/h)
@@ -126,7 +127,7 @@ export class AircraftSystem {
       this.settle(dt);
       // board: on foot, close to the helicopter
       this.nearBoard = false;
-      if (!p.vehicle && !p.passengerOf && !g.ui.panelOpen && !g.ui.mapOpen && !(p.downT > 0) && !g.crime?.endKind) {
+      if (!p.vehicle && !p.passengerOf && !p.chute && !h.pilotless && !g.ui.panelOpen && !g.ui.mapOpen && !(p.downT > 0) && !g.crime?.endKind) {
         const d = Math.hypot(p.x - h.x, p.z - h.z);
         if (d < 5.5 && Math.abs(p.y - h.y) < 2.5) {
           this.nearBoard = true;
@@ -149,8 +150,21 @@ export class AircraftSystem {
   }
 
   settle(dt) {
-    const h = this.h;
+    const g = this.game, h = this.h;
     const gy = this.groundAt(h.x, h.z, h.y);
+    if (h.pilotless && h.y > gy + 0.3) {
+      // nobody at the controls: it keeps drifting, spins out and drops
+      h.vy -= G * 0.7 * dt;
+      h.vx = damp(h.vx, 0, 0.25, dt); h.vz = damp(h.vz, 0, 0.25, dt);
+      h.yaw += dt * (0.4 + h.spin * 1.4); h.roll = damp(h.roll, 0.6, 0.4, dt); h.pitch = damp(h.pitch, 0.35, 0.5, dt);
+      const nx = h.x + h.vx * dt, nz = h.z + h.vz * dt, ny = h.y + h.vy * dt;
+      if (g.col.resolveCircle(nx, nz, BODY_R, ny + 0.3, 2.8, true).hit) { h.x = nx; h.z = nz; return this.crash(); }
+      h.x = nx; h.z = nz;
+      const gy2 = this.groundAt(nx, nz, ny);
+      if (ny <= gy2) { h.y = gy2; return this.crash(); }
+      h.y = ny; h.landed = false;
+      return;
+    }
     if (h.y > gy + 0.05) { h.vy -= G * dt; h.y = Math.max(gy, h.y + h.vy * dt); } else { h.y = gy; h.vy = 0; }
     h.landed = h.y - gy < 0.3;
     h.vx = damp(h.vx, 0, 2, dt); h.vz = damp(h.vz, 0, 2, dt);
@@ -174,8 +188,9 @@ export class AircraftSystem {
   exit(force = false) {
     const g = this.game, p = g.player, h = this.h;
     const gy = this.groundAt(h.x, h.z, h.y);
+    if (!force && h.y - gy > 14 && h.spin > 0.85) return this.bail();
     if (!force && this.overWater) { g.ui.toast('물 위에서는 내릴 수 없어요. 땅이나 옥상에 내려앉아 주세요', 'warn'); return false; }
-    if (!force && (h.y - gy > 0.6 || Math.hypot(h.vx, h.vz) > 4)) { g.ui.toast('땅에 내려앉은 뒤에 내릴 수 있어요', 'warn'); return false; }
+    if (!force && (h.y - gy > 0.6 || Math.hypot(h.vx, h.vz) > 4)) { g.ui.toast('땅에 내려앉거나, 14m보다 높이 올라가서 낙하산으로 뛰어내리세요', 'warn'); return false; }
     p.aircraft = null;
     // step out on the left side, onto whatever the helicopter stands on (a roof too)
     const lx = Math.cos(h.yaw), lz = -Math.sin(h.yaw);
@@ -241,9 +256,27 @@ export class AircraftSystem {
     if (inp.pressed('enter')) this.exit();
   }
 
+  // jump out with a parachute; the empty helicopter goes down on its own
+  bail() {
+    const g = this.game, p = g.player, h = this.h;
+    p.aircraft = null;
+    const lx = Math.cos(h.yaw), lz = -Math.sin(h.yaw);
+    p.x = h.x + lx * 2.4; p.z = h.z + lz * 2.4; p.y = h.y + 0.2; p.yaw = h.yaw;
+    startChute(p, h.vx * 0.8 + lx * 2, Math.min(0, h.vy), h.vz * 0.8 + lz * 2);
+    h.pilotless = true; h.landed = false;
+    g.camRig.setMode?.('foot');
+    g.audio?.sfx('door');
+    if (!g.state.chuteTip) {
+      g.state.chuteTip = true;
+      g.ui.subtitle('Space로 낙하산 펴기 (낮아지면 저절로 펴져요)  ·  펴진 뒤 A D 방향, W 빠르게, S 천천히', 7);
+    }
+    return true;
+  }
+
   crash() {
     const g = this.game, p = g.player, h = this.h;
     const wasIn = p.aircraft === h;
+    this.crashes = (this.crashes || 0) + 1;
     if (wasIn) {
       // thrown clear back along the way we came (away from the wall)
       const sp = Math.hypot(h.vx, h.vz);
