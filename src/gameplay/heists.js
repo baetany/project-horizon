@@ -143,13 +143,14 @@ export class Heists {
       const k = t.dataset.roll; if (!k) return;
       const bet = this.diceBet;
       if (!g.progress.spend(bet, '도박')) return;
+      g.audio?.sfx('dice');
       const a = 1 + Math.floor(this.R() * 6), b = 1 + Math.floor(this.R() * 6), sum = a + b;
       const win = { odd: sum % 2 === 1, even: sum % 2 === 0, high: sum >= 8, low: sum <= 6, seven: sum === 7, double: a === b }[k];
       const mult = picks.find((p) => p[0] === k)[2];
       const face = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
       let msg = `<span class="dice">${face[a - 1]} ${face[b - 1]}</span> 합 ${sum} · `;
-      if (win) { const pay = Math.round(bet * mult); g.progress.addMoney(pay, '도박 당첨'); g.audio?.sfx('cash'); msg += `<b style="color:#3ecf7a">당첨! +$${pay.toLocaleString()}</b>`; }
-      else { g.audio?.sfx('dry'); msg += `<b style="color:#ff6b6b">꽝 -$${bet.toLocaleString()}</b>`; }
+      if (win) { const pay = Math.round(bet * mult); g.progress.addMoney(pay, '도박 당첨'); setTimeout(() => g.audio?.sfx('cash'), 550); msg += `<b style="color:#3ecf7a">당첨! +$${pay.toLocaleString()}</b>`; }
+      else { setTimeout(() => g.audio?.sfx('dry'), 550); msg += `<b style="color:#ff6b6b">꽝 -$${bet.toLocaleString()}</b>`; }
       g.state.stats.gamble = (g.state.stats.gamble || 0) + 1;
       // a raid now and then
       if (this.R() < 0.04) { ui.closePanel(); ui.toast('경찰 단속이다! 도망쳐요!', 'warn'); g.crime.raise('threat', 1); return; }

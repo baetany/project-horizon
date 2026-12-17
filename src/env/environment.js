@@ -236,6 +236,13 @@ export class Environment {
     this.hemi.intensity = lerp(0.14, 0.4, 1 - night) * (0.75 + 0.25 * L);
     this.hemi.color.set(night > 0.5 ? 0x34406a : 0xbfd9ff).lerp(new THREE.Color(0xffc8a0), dusk * 0.5);
     this.hemi.groundColor.set(night > 0.5 ? 0x2a2620 : 0x6b6250);
+    // lightning: audio.weatherSounds sets flash; it flickers and fades in a moment
+    if (this.flash > 0) {
+      this.flash = Math.max(0, this.flash - dt * 2.6);
+      const fl = this.flash * (0.55 + 0.45 * Math.sin(this.flash * 38));
+      this.hemi.intensity += fl * 2.2;
+      this.hemi.color.lerp(new THREE.Color(0xdfe8ff), Math.min(1, fl * 1.5));
+    }
     this.scene.environmentIntensity = lerp(0.025, 0.075, 1 - night) * (0.6 + 0.4 * L) * (this.envScale ?? 1);
 
     // Fog color follows horizon.

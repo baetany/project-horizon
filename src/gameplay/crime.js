@@ -878,7 +878,7 @@ export class CrimeSystem {
     if (g.audio?.ok) {
       const d = Math.hypot(H.x - g.camera.position.x, H.z - g.camera.position.z, H.y - g.camera.position.y);
       H.thudT = (H.thudT || 0) - dt;
-      if (H.thudT <= 0 && d < 260) { H.thudT = 0.09; g.audio.burst(0.06, 180, 0.22 * clamp(1 - d / 260, 0, 1)); }
+      if (!g.audio.heli(H.x, H.z, d, 1) && H.thudT <= 0 && d < 260) { H.thudT = 0.09; g.audio.burst(0.06, 180, 0.22 * clamp(1 - d / 260, 0, 1)); }
     }
     if (!H.leave && this.level >= 4 && this.seen) {
       H.shootT -= dt;
@@ -1472,7 +1472,9 @@ export class CrimeSystem {
     const cam = g.camera.position;
     for (const u of this.units) { if (u.leave) continue; const d = Math.hypot(u.v.x - cam.x, u.v.z - cam.z); if (d < best) { best = d; bv = u.v; } }
     const vol = bv ? clamp(1 - best / 220, 0, 1) * 0.11 : 0;
-    if (!this.siren && vol > 0) {
+    // recorded siren loops when the audio files are there
+    if (a.siren(vol, best < 60, bv?.x, bv?.z)) { if (this.siren) { this.siren.o.stop(); this.siren.o2.stop(); this.siren = null; } }
+    else if (!this.siren && vol > 0) {
       const ctx = a.ctx;
       const o = ctx.createOscillator(), o2 = ctx.createOscillator(), gn = ctx.createGain(), f = ctx.createBiquadFilter();
       o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 2400;

@@ -59,14 +59,35 @@ export function installSystems(game) {
         if (g.titleMode) return;
         g.progress.tick(dt);
         if (!g.ui.panelOpen && !g.ui.mapOpen) {
-          if (v && g.input.pressed('radio')) g.audio.cycleRadio();
+          if (v && g.input.pressed('radio')) { g.audio.cycleRadio(); this.stripT = 2.4; }
           if (v && g.input.pressed('horn')) g.audio.sfx('horn');
         }
         this.discT -= dt;
         if (this.discT <= 0) { this.discT = 0.5; const f = v || p; g.progress.checkDiscovery(f.x, f.z); }
+        const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+        // every station in a row while switching, the current one lit, like a car stereo's preset strip
+        this.stripT = Math.max(0, (this.stripT || 0) - dt);
+        const strip = document.getElementById('radioStrip');
+        strip.hidden = !(v && this.stripT > 0);
+        if (!strip.hidden) {
+          const A = g.audio, key = A.station + '/' + A.stations.length;
+          if (strip.dataset.k !== key) {
+            strip.dataset.k = key;
+            strip.innerHTML = A.stations.map((s, i) => `<div${i === A.station ? ' class="on"' : ''}><b>${esc(s.name)}</b>${s.genre ? `<small>${esc(s.genre)}</small>` : ''}</div>`).join('');
+          }
+        }
         const radio = document.getElementById('radio');
         radio.hidden = !v || g.audio.station === 0;
-        if (!radio.hidden) radio.textContent = '♪ ' + g.audio.stationName;
+        if (!radio.hidden) {
+          // station name, plus artist and song for a few seconds after a change
+          const [st, song] = g.audio.radioText.split(' · ');
+          const key = st + '|' + (song || '');
+          if (radio.dataset.k !== key) {
+            radio.dataset.k = key;
+            radio.innerHTML = `<b>♪ ${esc(st)}</b>${song ? `<span>${esc(song)}</span>` : ''}`;
+            radio.classList.toggle('fresh', !!song);
+          }
+        }
       },
     };
     // unlock audio on the first user gesture

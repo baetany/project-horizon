@@ -298,6 +298,7 @@ export class AircraftSystem {
     if (!g.audio?.ok || h.spin < 0.05) return;
     const cp = g.camera.position, d = Math.hypot(h.x - cp.x, h.y - cp.y, h.z - cp.z);
     this.thudT = (this.thudT || 0) - dt;
+    if (g.audio.heli(h.x, h.z, d, h.spin)) return;
     if (this.thudT <= 0 && d < 300) { this.thudT = 0.16 - h.spin * 0.08; g.audio.burst(0.06, 170, 0.3 * h.spin * clamp(1 - d / 300, 0, 1)); }
   }
 

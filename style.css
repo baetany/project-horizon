@@ -91,7 +91,17 @@ kbd{font:700 13px var(--num);background:#fff;color:#111;border-radius:6px;paddin
 #flash{position:absolute;inset:0;background:#fff;opacity:0;transition:opacity .4s}
 #airHud{position:absolute;right:18px;bottom:22px;background:var(--panel);border-radius:12px;padding:9px 16px;font:700 16px var(--num);color:#fff;letter-spacing:.02em;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 #hud.photo #airHud{display:none}
-#radio{position:absolute;right:18px;bottom:246px;background:var(--panel);border-radius:10px;padding:5px 12px;font:700 13px var(--num);color:var(--teal)}
+#radio{position:absolute;right:18px;bottom:246px;background:var(--panel);border-radius:10px;padding:5px 12px;font:700 13px var(--num);color:var(--teal);max-width:320px;transition:padding .25s}
+#radio b{font-weight:700}
+#radio span{display:block;margin-top:2px;font:600 12px var(--font);color:#e9eef5;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#radio.fresh{padding:8px 14px;box-shadow:0 0 0 1px rgba(76,201,240,.35)}
+#radioStrip{position:absolute;left:50%;top:16px;transform:translateX(-50%);display:flex;gap:6px;max-width:94vw;pointer-events:none}
+#radioStrip div{background:var(--panel);border-radius:9px;padding:6px 11px;opacity:.62;white-space:nowrap;transition:opacity .2s,box-shadow .2s}
+#radioStrip b{display:block;font:700 12px var(--num);color:#e9eef5}
+#radioStrip small{display:block;margin-top:1px;font:600 10px var(--font);color:#b9c4d2}
+#radioStrip div.on{opacity:1;box-shadow:0 0 0 2px var(--teal)}
+#radioStrip div.on b{color:var(--teal)}
+@media (max-width:760px){#radioStrip small{display:none}#radioStrip div{padding:5px 8px}}
 #fpsMeter{position:absolute;left:50%;top:6px;transform:translateX(-50%);font:600 12px var(--num);background:rgba(0,0,0,.5);padding:2px 8px;border-radius:6px}
 
 /* ---------- touch ---------- */
@@ -156,7 +166,7 @@ select,input[type=text]{font:15px var(--font);padding:8px 10px;border-radius:8px
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* photo mode hides the driving/HUD clutter */
-#hud.photo #topRight,#hud.photo #mission,#hud.photo #radar,#hud.photo #speedo,#hud.photo #stamina,#hud.photo #prompt,#hud.photo #radio,#hud.photo #chatLog{display:none}
+#hud.photo #topRight,#hud.photo #mission,#hud.photo #radar,#hud.photo #speedo,#hud.photo #stamina,#hud.photo #prompt,#hud.photo #radio,#hud.photo #radioStrip,#hud.photo #chatLog{display:none}
 [hidden]{display:none!important}
 .menu button:disabled{opacity:.35;cursor:default;transform:none;background:rgba(255,255,255,.04)}
 @media (max-height:620px){
